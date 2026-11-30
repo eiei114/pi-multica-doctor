@@ -24,3 +24,5 @@ This project follows semantic versioning.
 - chore: periodic patch bump after 7+ days without npm publish
 ## Unreleased
 
+- Add an additive `results` array to the doctor report so a passing report shows which probes really ran; the stubbed `cli_syntax`, `registry_tables` and `stuck_runs` probes now say in their `detail` that they are not implemented yet.
+
