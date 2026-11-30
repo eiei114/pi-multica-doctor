@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { runCli } from "../bin/multica-doctor-check.js";
+import { multicaDoctorCheck } from "../src/multica_doctor_check.ts";
 
 test("CLI prints a JSON failure contract and exits non-zero if result building throws", () => {
   const output = [];
@@ -22,7 +23,14 @@ test("CLI prints a JSON failure contract and exits non-zero if result building t
   const stdout = output.join("");
   const result = JSON.parse(stdout);
   assert.equal(stdout.endsWith("\n"), true);
-  assert.deepEqual(Object.keys(result), ["checks", "pass", "fail_count", "failures"]);
+  assert.deepEqual(Object.keys(result), [
+    "checks",
+    "pass",
+    "fail_count",
+    "failures",
+    "results",
+  ]);
+  assert.deepEqual(result.results, []);
   assert.equal(result.pass, false);
   assert.equal(result.fail_count, 1);
   assert.equal(result.failures[0].check, "multica_doctor_check");
@@ -31,4 +39,54 @@ test("CLI prints a JSON failure contract and exits non-zero if result building t
     "multica_doctor_check error: result builder unavailable",
   );
   assert.equal(exitCode, 1);
+});
+
+test("CLI JSON output reports which probes ran", () => {
+  const output = [];
+  let exitCode = 0;
+  const report = multicaDoctorCheck({
+    authContext: {
+      cwd: () => "/workspace",
+      existsSync: () => false,
+      getToken: () => "test-token",
+    },
+    feedbackJsonl: {
+      cwd: () => "/workspace",
+      discoverJsonlFiles: () => [],
+      readText: () => "",
+    },
+  });
+
+  runCli(
+    () => report,
+    { write: (chunk) => output.push(chunk) },
+    (code) => {
+      exitCode = code;
+    },
+  );
+
+  const parsed = JSON.parse(output.join(""));
+  assert.deepEqual(Object.keys(parsed), [
+    "checks",
+    "pass",
+    "fail_count",
+    "failures",
+    "results",
+  ]);
+  assert.equal(parsed.pass, true);
+  assert.deepEqual(
+    parsed.results.map(({ check, status }) => [check, status]),
+    [
+      ["auth_context", "pass"],
+      ["cli_syntax", "pass"],
+      ["registry_tables", "pass"],
+      ["feedback_jsonl", "pass"],
+      ["stuck_runs", "pass"],
+    ],
+  );
+  assert.match(
+    parsed.results.find(({ check }) => check === "cli_syntax").detail,
+    /not implemented yet/,
+  );
+  assert.equal(exitCode, 0);
 });

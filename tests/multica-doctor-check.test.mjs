@@ -36,6 +36,63 @@ test("multicaDoctorCheck returns the expected JSON contract shape", () => {
   assert.equal(result.pass, true);
   assert.equal(result.fail_count, 0);
   assert.deepEqual(result.failures, []);
+  assert.deepEqual(Object.keys(result), [
+    "checks",
+    "pass",
+    "fail_count",
+    "failures",
+    "results",
+  ]);
+});
+
+test("multicaDoctorCheck exposes one result per check in CHECK_NAMES order", () => {
+  const result = multicaDoctorCheck(healthyDeps);
+
+  assert.equal(result.results.length, CHECK_NAMES.length);
+  assert.deepEqual(
+    result.results.map(({ check }) => check),
+    [...CHECK_NAMES],
+  );
+  for (const [index, probe] of result.results.entries()) {
+    assert.equal(probe.check, CHECK_NAMES[index]);
+    assert.ok(["pass", "fail"].includes(probe.status));
+    assert.deepEqual(Object.keys(probe).sort(), ["check", "detail", "status"]);
+  }
+});
+
+test("stubbed probes say they are not implemented yet", () => {
+  const result = multicaDoctorCheck(healthyDeps);
+  const stubs = result.results.filter(
+    ({ check }) =>
+      check !== "auth_context" && check !== "feedback_jsonl",
+  );
+
+  assert.deepEqual(
+    stubs.map(({ check }) => check),
+    ["cli_syntax", "registry_tables", "stuck_runs"],
+  );
+  for (const stub of stubs) {
+    assert.equal(stub.status, "pass");
+    assert.equal(
+      stub.detail,
+      `${stub.check} probe is not implemented yet; it reports pass without checking`,
+    );
+    assert.equal(stub.hint, undefined);
+  }
+});
+
+test("real probes keep their own details in results", () => {
+  const result = multicaDoctorCheck(healthyDeps);
+  const auth = result.results.find(({ check }) => check === "auth_context");
+  const feedback = result.results.find(
+    ({ check }) => check === "feedback_jsonl",
+  );
+
+  assert.match(auth?.detail ?? "", /daemon_task_context\.json: absent/);
+  assert.match(auth?.detail ?? "", /MULTICA_TOKEN: present/);
+  assert.match(feedback?.detail ?? "", /valid JSON lines/);
+  assert.doesNotMatch(auth?.detail ?? "", /not implemented yet/);
+  assert.doesNotMatch(feedback?.detail ?? "", /not implemented yet/);
 });
 
 test("multicaDoctorCheck lists all five probes", () => {
@@ -62,6 +119,7 @@ test("non-implemented probes remain stubbed as pass", () => {
       probe.check !== "feedback_jsonl"
     ) {
       assert.equal(probe.status, "pass");
+      assert.match(probe.detail ?? "", /not implemented yet/);
     }
   }
 });
@@ -108,7 +166,18 @@ test("a throwing probe fails only its check and does not stop later probes", () 
     `feedback_jsonl probe error: ${message}`,
   );
   assert.doesNotMatch(result.failures[0]?.hint ?? "", new RegExp(message));
-  assert.equal(JSON.stringify(result).split(message).length - 1, 1);
+  // The message stays once in `failures` and once in `results`, never duplicated.
+  assert.equal(JSON.stringify(result).split(message).length - 1, 2);
+  assert.deepEqual(
+    result.results.map(({ check, status }) => ({ check, status })),
+    [
+      { check: "auth_context", status: "pass" },
+      { check: "cli_syntax", status: "pass" },
+      { check: "registry_tables", status: "pass" },
+      { check: "feedback_jsonl", status: "fail" },
+      { check: "stuck_runs", status: "pass" },
+    ],
+  );
 });
 
 test("auth_context passes when daemon marker is absent and token is present", () => {

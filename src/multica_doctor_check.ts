@@ -44,6 +44,8 @@ export interface MulticaDoctorResult {
   pass: boolean;
   fail_count: number;
   failures: CheckFailure[];
+  /** Every probe result in `CHECK_NAMES` order, including passes and stubs. */
+  results: ProbeResult[];
 }
 
 export type DoctorProbe = () => ProbeResult;
@@ -84,7 +86,11 @@ function buildProbeResults(options: MulticaDoctorCheckOptions = {}): ProbeResult
       if (check === "feedback_jsonl") {
         return checkFeedbackJsonl(options.feedbackJsonl);
       }
-      return { check, status: "pass" } as const;
+      return {
+        check,
+        status: "pass",
+        detail: `${check} probe is not implemented yet; it reports pass without checking`,
+      } as const;
     }),
   );
 }
@@ -114,6 +120,7 @@ export function multicaDoctorCheck(
     pass: failures.length === 0,
     fail_count: failures.length,
     failures,
+    results,
   };
 }
 
@@ -140,6 +147,7 @@ export function runDoctorCheckSafely(
           hint: "Retry the health check; inspect the runtime error if it persists.",
         },
       ],
+      results: [],
     };
   }
 }
