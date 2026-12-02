@@ -38,6 +38,16 @@ test("package uses public publish config", () => {
   assert.equal(packageJson.publishConfig.access, "public");
 });
 
+test("devDependencies are pinned to exact versions", () => {
+  for (const [name, spec] of Object.entries(packageJson.devDependencies)) {
+    assert.match(
+      spec,
+      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
+      `${name} must be an exact version (no latest/tag/range), got "${spec}"`,
+    );
+  }
+});
+
 test("ci workflow runs tests on push and pull_request", () => {
   assert.match(ciWorkflow, /on:\s*[\s\S]*push:/);
   assert.match(ciWorkflow, /pull_request:/);
