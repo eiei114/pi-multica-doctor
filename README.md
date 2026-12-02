@@ -14,7 +14,7 @@
 
 `pi-multica-doctor` is a TypeScript Pi package that reports read-only Multica workspace diagnostics as JSON. Run it as the `/multica-doctor-check` slash command, let an agent call the `multica_doctor_check` tool, or run the bundled CLI from a shell or script.
 
-It surfaces problems and hints. It never repairs anything, never mutates Multica state, and never writes to your vault. Two probes really run today, `auth_context` and `feedback_jsonl`; the other three check names are reserved and report `pass` without checking, which the report states explicitly. The package is meant to delegate to an upstream `multica doctor` once one ships.
+It surfaces problems and hints. It never repairs anything, never mutates Multica state, and never writes to your vault. Two probes really run today, `auth_context` and `feedback_jsonl`; the other three check names are reserved and report `pass` without checking, which the report states explicitly.
 
 ## Features
 
@@ -120,8 +120,6 @@ Agents can call `multica_doctor_check` directly. The tool takes no parameters an
   ]
 }
 ```
-
-The `results` array lists one entry per check in `checks` order with its own `status` and `detail`, so a passing report shows which probes really ran.
 
 - **`auth_context`** checks that `MULTICA_TOKEN` is nonempty and that `.multica/daemon_task_context.json` is absent from the current working directory. It does not validate the token with Multica.
 - **`feedback_jsonl`** parses each nonblank line of the `.jsonl` files directly in the vault's `feedback-events` directory. The probe looks for that directory under `OBSIDIAN_VAULT_ROOT` when the variable is set, and under the current working directory when it is unset, so `OBSIDIAN_VAULT_ROOT` takes precedence and there is no fallback to the working directory when the configured directory is missing. The directory is resolved from the `FEEDBACK_EVENTS_RELATIVE` constant in [`src/probes/feedback_jsonl.ts`](src/probes/feedback_jsonl.ts), and a failure `detail` names the relative path that was searched. Each line is parsed on its own, so a pretty-printed JSON object spread over several lines is reported as invalid. A missing or unreadable directory, an unreadable file, or an invalid JSON line fails the probe; an existing directory with no `.jsonl` files passes.
