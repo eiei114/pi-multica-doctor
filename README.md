@@ -1,20 +1,69 @@
 # pi-multica-doctor
 
+[![CI](https://github.com/eiei114/pi-multica-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/eiei114/pi-multica-doctor/actions/workflows/ci.yml)
+[![Publish](https://github.com/eiei114/pi-multica-doctor/actions/workflows/publish.yml/badge.svg)](https://github.com/eiei114/pi-multica-doctor/actions/workflows/publish.yml)
+[![npm version](https://img.shields.io/npm/v/pi-multica-doctor.svg)](https://www.npmjs.com/package/pi-multica-doctor)
+[![npm downloads](https://img.shields.io/npm/dm/pi-multica-doctor.svg)](https://www.npmjs.com/package/pi-multica-doctor)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Pi package](https://img.shields.io/badge/pi-package-purple.svg)](https://pi.dev/packages)
+[![Trusted Publishing](https://img.shields.io/badge/npm-Trusted%20Publishing-blue.svg)](.github/workflows/publish.yml)
+
 > Multica workspace health, one command.
 
-`pi-multica-doctor` is a Pi extension that reports read-only Multica workspace diagnostics as JSON. It currently runs two real probes: `auth_context` and `feedback_jsonl`.
+## What this is
+
+`pi-multica-doctor` is a TypeScript Pi package that reports read-only Multica workspace diagnostics as JSON. Run it as the `/multica-doctor-check` slash command, let an agent call the `multica_doctor_check` tool, or run the bundled CLI from a shell or script.
+
+It surfaces problems and hints. It never repairs anything, never mutates Multica state, and never writes to your vault. Two probes really run today, `auth_context` and `feedback_jsonl`; the other three check names are reserved and report `pass` without checking, which the report states explicitly.
+
+## Features
+
+- Read-only diagnostics with a stable JSON report: `checks`, `pass`, `fail_count`, `failures`, and a per-check `results` array.
+- `auth_context` probe: reports whether `MULTICA_TOKEN` is set and whether a stale `.multica/daemon_task_context.json` is left in the working directory. Presence only — the token value is never read or printed.
+- `feedback_jsonl` probe: parses every nonblank line of the `.jsonl` files directly in the vault's `feedback-events` directory and reports invalid lines as a bounded `file:line` list plus one short excerpt.
+- `results` lists one entry per check in `checks` order with its own `status` and `detail`, so a passing report still shows which probes really ran.
+- Three entry points: a Pi slash command, a Pi tool for agents, and a CLI that prints the report to stdout and exits `0` on pass or `1` on fail.
+- `cli_syntax`, `registry_tables`, and `stuck_runs` are not implemented yet. They report `pass` without checking and say so in their `detail`, so nothing hides behind a green report.
+- No network calls and no secret handling beyond token presence checks.
 
 ## Install
+
+Install the published npm package into your user Pi settings:
 
 ```bash
 pi install npm:pi-multica-doctor
 ```
 
-Install into the current project:
+Install into the current project instead:
 
 ```bash
 pi install npm:pi-multica-doctor -l
 ```
+
+The package also ships two CLI bins that point at the same entry script, `pi-multica-doctor` and `multica-doctor-check`, so the checks can run without Pi. Node `>=22.18.0` is required, and the installed bins currently hit a Node TypeScript limit described under `Usage` → `CLI`.
+
+## Quick start
+
+With the package installed in Pi, run the slash command:
+
+```txt
+/multica-doctor-check
+```
+
+From a source checkout, load the extension without installing it and run the same command:
+
+```bash
+npm install
+pi -e .
+```
+
+The CLI prints the same report. Run it from a source checkout:
+
+```bash
+node ./bin/multica-doctor-check.js
+```
+
+Set `OBSIDIAN_VAULT_ROOT` when the checkout is not the vault root.
 
 ## Usage
 
@@ -24,9 +73,11 @@ pi install npm:pi-multica-doctor -l
 /multica-doctor-check
 ```
 
+The command prints the JSON report and, when Pi has a UI, notifies it with the pass/fail summary.
+
 ### Pi tool
 
-Agents can call `multica_doctor_check` directly. The tool returns JSON like:
+Agents can call `multica_doctor_check` directly. The tool takes no parameters and returns JSON like:
 
 ```json
 {
@@ -70,21 +121,32 @@ Agents can call `multica_doctor_check` directly. The tool returns JSON like:
 }
 ```
 
-The `results` array lists one entry per check in `checks` order with its own `status` and `detail`, so a passing report shows which probes really ran. `auth_context` and `feedback_jsonl` are real probes; `cli_syntax`, `registry_tables` and `stuck_runs` report pass without checking and say so in their `detail`.
-
 - **`auth_context`** checks that `MULTICA_TOKEN` is nonempty and that `.multica/daemon_task_context.json` is absent from the current working directory. It does not validate the token with Multica.
-- **`feedback_jsonl`** parses each nonblank line of the `.jsonl` files directly in `4_Project/Multica-Agent-Strategy/Data/feedback-events/`. The probe looks for that path under `OBSIDIAN_VAULT_ROOT` if the variable is set, or under the current working directory if it is unset. It does not fall back to the working directory if the configured path is missing. A missing or unreadable directory, unreadable file, or invalid JSON line fails the probe; an existing directory with no `.jsonl` files passes.
-- **`cli_syntax`, `registry_tables`, and `stuck_runs`** are placeholders that report pass without checking CLI syntax, registry tables, or stuck runs.
+- **`feedback_jsonl`** parses each nonblank line of the `.jsonl` files directly in the vault's `feedback-events` directory. The probe looks for that directory under `OBSIDIAN_VAULT_ROOT` when the variable is set, and under the current working directory when it is unset, so `OBSIDIAN_VAULT_ROOT` takes precedence and there is no fallback to the working directory when the configured directory is missing. The directory is resolved from the `FEEDBACK_EVENTS_RELATIVE` constant in [`src/probes/feedback_jsonl.ts`](src/probes/feedback_jsonl.ts), and a failure `detail` names the relative path that was searched. Each line is parsed on its own, so a pretty-printed JSON object spread over several lines is reported as invalid. A missing or unreadable directory, an unreadable file, or an invalid JSON line fails the probe; an existing directory with no `.jsonl` files passes.
+- **`cli_syntax`, `registry_tables`, and `stuck_runs`** are not implemented yet. They report `pass` without checking CLI syntax, registry tables, or stuck runs, and their `detail` says so.
 
 ### CLI
 
 ```bash
-npx multica-doctor-check
+node ./bin/multica-doctor-check.js
 ```
 
-If Node refuses to load the installed package's TypeScript under `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`), run `node ./bin/multica-doctor-check.js` from a source checkout instead. Set `OBSIDIAN_VAULT_ROOT` if the checkout isn't the vault root.
+The CLI writes the JSON report to stdout whether the checks pass or fail. It exits with status `0` when `pass` is `true` and `1` when `pass` is `false`. On failure, see `fail_count` and `failures` in the report. On any run, `results` shows which probes really ran. A startup error may exit without a report. Set `OBSIDIAN_VAULT_ROOT` if the checkout isn't the vault root.
 
-When the CLI runs, it writes the JSON report to stdout whether the checks pass or fail. It exits with status `0` when `pass` is `true` and `1` when `pass` is `false`. On failure, see `fail_count` and `failures` in the report. On any run, `results` shows which probes really ran. A startup error may exit without a report.
+The installed package exposes the same entry script as the bins `pi-multica-doctor` and `multica-doctor-check`, so `npx pi-multica-doctor` and `npx multica-doctor-check` are the installed forms. Node does not strip TypeScript types from files under `node_modules`, so those forms currently exit with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`; run `node ./bin/multica-doctor-check.js` from a source checkout instead.
+
+## Package contents
+
+| Path | Purpose |
+|---|---|
+| `bin/multica-doctor-check.js` | CLI entry point behind both bins and the Pi `multica-doctor-check` command |
+| `extensions/index.ts` | Pi extension entry: registers the `/multica-doctor-check` command and the `multica_doctor_check` tool |
+| `src/multica_doctor_check.ts` | Check runner and the JSON report contract (`CHECK_NAMES`, `results`) |
+| `src/probes/auth_context.ts` | `auth_context` probe |
+| `src/probes/feedback_jsonl.ts` | `feedback_jsonl` probe and feedback-events directory discovery |
+| `README.md`, `LICENSE`, `CHANGELOG.md` | Shipped package docs |
+
+Those are the paths listed in `files` in [`package.json`](package.json); `tests/` and the GitHub workflows stay in the repository and are not part of the npm tarball.
 
 ## Development
 
@@ -94,18 +156,43 @@ npm run ci
 pi -e .
 ```
 
-## Scope
+`npm run ci` runs `npm run check`: `tsc --noEmit`, `node --test tests/*.test.mjs`, and `npm pack --dry-run`. Run `npm pack --dry-run` yourself whenever you add, remove, or rename a shipped file. CI runs the same command on Ubuntu, Windows, and macOS. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-- Read-only diagnostics only
-- No secret handling beyond token presence checks (implemented in slice 02)
-- No auto-repair or status mutations
-- Designed to delegate to upstream `multica doctor` when it ships
+## Release
 
-## Related docs
+Publishing uses npm Trusted Publishing by GitHub OIDC (`id-token: write` in [`.github/workflows/publish.yml`](.github/workflows/publish.yml)). No `NPM_TOKEN` is stored in repository secrets, and none should be added.
 
-- Vault PRD: `4_Project/OSS/pi-multica-doctor/Docs/PRD.md`
-- Incubator decision: `4_Project/Multica-Agent-Strategy/Incubations/2026-W27-pi-multica-doctor/DECISION.md`
+Pushes and merges to `main` run CI only. A release is prepared in a pull request and then started explicitly:
+
+1. The `version` bump in `package.json` and the matching `CHANGELOG.md` entry ride in the same pull request. The workflows read the version from `package.json` on `main`.
+2. After that pull request merges, an owner dispatches [`.github/workflows/auto-release.yml`](.github/workflows/auto-release.yml) on `main` with `release_authorized` set to `true`. It skips when the version matches the last `v*` tag or the tag already exists; otherwise it creates and pushes `v<version>`, opens the GitHub release, and triggers `publish.yml` for that tag.
+3. `publish.yml` checks out the ref, runs `npm ci` and `npm run ci`, skips a version that npm already has, and runs `npm publish --access public`.
+
+`publish.yml` also runs on a `v*.*.*` tag push, on a published GitHub release, on a manual dispatch with an optional `ref`, and when the workflow file itself changes on `main`. Ordinary maintenance verification must not publish: do not tag or dispatch these workflows unless a release is authorized.
+
+## Docs
+
+- [`CHANGELOG.md`](CHANGELOG.md) — released versions and notable changes
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — development setup, local Pi testing, and the pull request checklist
+- [`SECURITY.md`](SECURITY.md) — supported versions and vulnerability reporting
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — community expectations
+
+This README is the entry point on both GitHub and npm; the package keeps no separate `docs/` directory.
+
+## Security
+
+Pi packages can execute code with your local user permissions. Review extensions before installing third-party packages.
+
+This package is read-only: it checks whether `MULTICA_TOKEN` is set without reading its value, looks for a stale `.multica/daemon_task_context.json`, and parses feedback JSONL files. It performs no network calls and writes nothing.
+
+Only the latest published version receives security fixes. To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
+
+## Links
+
+- npm: https://www.npmjs.com/package/pi-multica-doctor
+- GitHub: https://github.com/eiei114/pi-multica-doctor
+- Issues: https://github.com/eiei114/pi-multica-doctor/issues
 
 ## License
 
-MIT
+MIT — see [`LICENSE`](LICENSE).
