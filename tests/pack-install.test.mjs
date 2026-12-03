@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
@@ -69,6 +77,11 @@ test("npm pack ships a JS bin that runs from an installed tarball", () => {
     env: { ...baseEnv, MULTICA_TOKEN: "smoke-token" },
   });
   assert.equal(passing.status, 0, passing.stderr);
+  assert.notEqual(
+    passing.stdout.trim(),
+    "",
+    "the installed bin printed no report (entry-point guard skipped the run)",
+  );
   const passReport = JSON.parse(passing.stdout);
   assert.equal(passReport.pass, true);
   assert.equal(passReport.fail_count, 0);
@@ -84,8 +97,27 @@ test("npm pack ships a JS bin that runs from an installed tarball", () => {
     env: failingEnv,
   });
   assert.equal(failing.status, 1, failing.stderr);
+  assert.notEqual(failing.stdout.trim(), "", "the installed bin printed no report");
   const failReport = JSON.parse(failing.stdout);
   assert.equal(failReport.pass, false);
   assert.ok(failReport.fail_count >= 1);
   assert.ok(failReport.failures.some(({ check }) => check === "auth_context"));
+
+  // npm exposes bins as symlinks in `node_modules/.bin`, and macOS resolves temp dirs through
+  // `/private/var`: a symlinked invocation path must still run the bin and print the report.
+  const linkedBin = join(workDir, "linked-bin.js");
+  try {
+    symlinkSync(binPath, linkedBin);
+  } catch (error) {
+    if (error?.code !== "EPERM" && error?.code !== "EACCES") throw error;
+    return; // symlinks unavailable for this account: nothing to prove here.
+  }
+  const viaLink = spawnSync(process.execPath, [linkedBin], {
+    ...npmOptions,
+    cwd: projectDir,
+    env: { ...baseEnv, MULTICA_TOKEN: "smoke-token" },
+  });
+  assert.equal(viaLink.status, 0, viaLink.stderr);
+  assert.notEqual(viaLink.stdout.trim(), "", "the symlinked bin printed no report");
+  assert.equal(JSON.parse(viaLink.stdout).pass, true);
 });
