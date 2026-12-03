@@ -40,7 +40,7 @@ Install into the current project instead:
 pi install npm:pi-multica-doctor -l
 ```
 
-The package also ships two CLI bins that point at the same entry script, `pi-multica-doctor` and `multica-doctor-check`, so the checks can run without Pi. Node `>=22.18.0` is required, and the installed bins currently hit a Node TypeScript limit described under `Usage` → `CLI`.
+The package also ships two CLI bins that point at the same compiled entry script, `pi-multica-doctor` and `multica-doctor-check`, so the checks can run without Pi. Node `>=22.18.0` is required.
 
 ## Quick start
 
@@ -133,13 +133,14 @@ node ./bin/multica-doctor-check.js
 
 The CLI writes the JSON report to stdout whether the checks pass or fail. It exits with status `0` when `pass` is `true` and `1` when `pass` is `false`. On failure, see `fail_count` and `failures` in the report. On any run, `results` shows which probes really ran. A startup error may exit without a report. Set `OBSIDIAN_VAULT_ROOT` if the checkout isn't the vault root.
 
-The installed package exposes the same entry script as the bins `pi-multica-doctor` and `multica-doctor-check`, so `npx pi-multica-doctor` and `npx multica-doctor-check` are the installed forms. Node does not strip TypeScript types from files under `node_modules`, so those forms currently exit with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`; run `node ./bin/multica-doctor-check.js` from a source checkout instead.
+The installed package exposes the same checks as the bins `pi-multica-doctor` and `multica-doctor-check`, so `npx pi-multica-doctor` and `npx multica-doctor-check` work after installing the package: both bins run the compiled JavaScript entry in `dist/`, with no TypeScript loading at runtime.
 
 ## Package contents
 
 | Path | Purpose |
 |---|---|
-| `bin/multica-doctor-check.js` | CLI entry point behind both bins and the Pi `multica-doctor-check` command |
+| `bin/multica-doctor-check.js` | Source-checkout CLI entry and the Pi `multica-doctor-check` command |
+| `dist/` | Compiled JavaScript (`dist/bin/multica-doctor-check.js` and `dist/src/`) that both installed bins run |
 | `extensions/index.ts` | Pi extension entry: registers the `/multica-doctor-check` command and the `multica_doctor_check` tool |
 | `src/multica_doctor_check.ts` | Check runner and the JSON report contract (`CHECK_NAMES`, `results`) |
 | `src/probes/auth_context.ts` | `auth_context` probe |

@@ -6,6 +6,7 @@
  * Calls multicaDoctorCheck() and prints formatted JSON to stdout.
  */
 
+import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
   multicaDoctorCheck,
@@ -25,6 +26,24 @@ export function runCli(
   return result;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/**
+ * True when this module is the process entry point.
+ * `process.argv[1]` keeps the path Node was given, while `import.meta.url` is the resolved real
+ * path: the two disagree when the script is reached through a symlink (the npm `node_modules/.bin`
+ * shim, or macOS `/var` -> `/private/var`) unless the given path is resolved first. Comparing the
+ * unresolved paths silently skipped the run there, printing no report and exiting 0.
+ */
+function isDirectInvocation(argv1 = process.argv[1]) {
+  if (!argv1) return false;
+  let entry = argv1;
+  try {
+    entry = realpathSync(argv1);
+  } catch {
+    // Keep the given path when it cannot be resolved.
+  }
+  return import.meta.url === pathToFileURL(entry).href;
+}
+
+if (isDirectInvocation()) {
   runCli();
 }

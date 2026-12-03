@@ -1,6 +1,6 @@
 {
   "name": "pi-multica-doctor",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Multica workspace health, one command",
   "type": "module",
   "license": "MIT",
@@ -21,11 +21,12 @@
   },
   "homepage": "https://github.com/eiei114/pi-multica-doctor#readme",
   "bin": {
-    "pi-multica-doctor": "bin/multica-doctor-check.js",
-    "multica-doctor-check": "bin/multica-doctor-check.js"
+    "pi-multica-doctor": "dist/bin/multica-doctor-check.js",
+    "multica-doctor-check": "dist/bin/multica-doctor-check.js"
   },
   "files": [
     "bin/",
+    "dist/",
     "extensions/",
     "src/",
     "README.md",
@@ -38,6 +39,8 @@
     "ci": "npm run check",
     "pack:check": "npm pack --dry-run",
     "build": "tsc --noEmit",
+    "build:cli": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build:cli",
     "check": "npm run typecheck && npm test && npm run pack:check"
   },
   "pi": {

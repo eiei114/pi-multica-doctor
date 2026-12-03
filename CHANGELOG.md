@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.1.7] - 2026-12-03
+
+- Fix the installed CLI bins: `npm pack` now builds the CLI to `dist/` via a `prepack` script (`build:cli`, `tsconfig.build.json`), both `bin` entries point at the emitted `dist/bin/multica-doctor-check.js`, and `dist/` ships in the tarball. `npx pi-multica-doctor` and `npx multica-doctor-check` no longer fail with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`; the source-checkout path `node ./bin/multica-doctor-check.js` keeps working.
+- The CLI now decides whether it is the entry point by comparing resolved paths, so it still prints the report when it is started through a symlink — the `node_modules/.bin` shim npm installs, or macOS resolving its temp directories through `/private/var`. Previously that comparison failed there and the bin exited `0` without printing anything.
+- Add a pack-and-install smoke test (`tests/pack-install.test.mjs`) that packs the tarball, installs it offline into a temp project, and checks the installed bin exits 0 with a passing JSON report and 1 with `pass: false` on a failing probe set. It runs as part of `npm run ci`.
+
 ## [0.1.6] - 2026-12-02
 
 - Rewrite `README.md` to the Pi package README template: badge block, `What this is`, `Features`, `Install`, `Quick start`, `Usage`, `Package contents`, `Development`, `Release`, `Docs`, `Security`, `Links`, and `License`.
