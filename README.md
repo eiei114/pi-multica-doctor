@@ -159,6 +159,8 @@ pi -e .
 
 `npm run ci` runs `npm run check`: `tsc --noEmit`, `node --test tests/*.test.mjs`, and `npm pack --dry-run`. Run `npm pack --dry-run` yourself whenever you add, remove, or rename a shipped file. CI runs the same command on Ubuntu, Windows, and macOS. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+`npm run build` emits the compiled CLI to `dist/` (`tsc -p tsconfig.build.json`), the output both installed bins run; `prepack` runs the same build before `npm pack`. `npm run typecheck` is the `--noEmit` gate. `dist/` is git-ignored build output, never committed.
+
 ## Release
 
 Publishing uses npm Trusted Publishing by GitHub OIDC (`id-token: write` in [`.github/workflows/publish.yml`](.github/workflows/publish.yml)). No `NPM_TOKEN` is stored in repository secrets, and none should be added.

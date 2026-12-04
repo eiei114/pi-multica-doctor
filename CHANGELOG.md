@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.1.8] - 2026-12-04
+
+- Make `npm run build` actually build: it now runs `tsc -p tsconfig.build.json` and emits the compiled CLI into `dist/`, the output both installed bins run. The `build:cli` alias is folded into `build`, and `prepack` calls `npm run build`. `npm run typecheck` stays the `--noEmit` gate used by `npm run ci`, and no report-contract, probe, or CLI behaviour changes.
+- Add a build-output test (`tests/build-output.test.mjs`) that runs `npm run build` twice into a temporary out directory and proves the emitted `bin/multica-doctor-check.js` has no `.ts` import and runs green under plain `node`. The shipped-runtime path is now covered by `npm test` without `npm pack`, and no build output is committed.
+
 ## [0.1.7] - 2026-12-03
 
 - Fix the installed CLI bins: `npm pack` now builds the CLI to `dist/` via a `prepack` script (`build:cli`, `tsconfig.build.json`), both `bin` entries point at the emitted `dist/bin/multica-doctor-check.js`, and `dist/` ships in the tarball. `npx pi-multica-doctor` and `npx multica-doctor-check` no longer fail with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`; the source-checkout path `node ./bin/multica-doctor-check.js` keeps working.
