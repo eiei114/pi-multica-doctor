@@ -7,7 +7,7 @@ This project follows semantic versioning.
 ## [0.1.8] - 2026-12-04
 
 - Make `npm run build` actually build: it now runs `tsc -p tsconfig.build.json` and emits the compiled CLI into `dist/`, the output both installed bins run. The `build:cli` alias is folded into `build`, and `prepack` calls `npm run build`. `npm run typecheck` stays the `--noEmit` gate used by `npm run ci`, and no report-contract, probe, or CLI behaviour changes.
-- Add a build-output test (`tests/build-output.test.mjs`) that runs `npm run build` twice into a temporary out directory and proves the emitted `bin/multica-doctor-check.js` has no `.ts` import and runs green under plain `node`. The shipped-runtime path is now covered by `npm test` without `npm pack`, and no build output is committed.
+- Add a build-output test (`tests/build-output.test.mjs`) that runs `npm run build` twice into a temporary out directory and proves the emitted `bin/multica-doctor-check.js` has no `.ts` import and runs green under plain `node`. It derives the expected path from `package.json` `bin` and `tsconfig.build.json` `outDir` instead of hard-coding `dist/`, so a re-named output directory or a stale `bin` target fails the test. The shipped-runtime path is now covered by `npm test` without `npm pack`, and no build output is committed.
 
 ## [0.1.7] - 2026-12-03
 

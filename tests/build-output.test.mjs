@@ -18,24 +18,65 @@ const npmCli = [
 assert.ok(npmCli, "npm-cli.js not found next to the Node binary");
 const npmOptions = { timeout: 180_000, encoding: "utf8" };
 
+const packageJson = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
+const tsconfigBuild = JSON.parse(
+  readFileSync(join(repoRoot, "tsconfig.build.json"), "utf8"),
+);
+// `npm run build` emits into this directory; the test overrides the location so the repo's own
+// git-ignored `dist/` is never written, and derives every path from these two files instead of
+// hard-coding `dist/` so a change to `outDir` or `bin` cannot pass unnoticed.
+const declaredOutDir = tsconfigBuild.compilerOptions.outDir;
+assert.equal(
+  typeof declaredOutDir,
+  "string",
+  "tsconfig.build.json must declare compilerOptions.outDir",
+);
+const binTargets = [...new Set(Object.values(packageJson.bin ?? {}))];
+assert.ok(binTargets.length > 0, "package.json must declare at least one bin");
+const outDirPrefix = `${declaredOutDir}/`;
+
 const workDir = mkdtempSync(join(tmpdir(), "pi-multica-doctor-build-"));
 after(() => {
   rmSync(workDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
 });
 
-test("npm run build emits a runnable dist bin without packing", () => {
+test("npm run build emits the runnable bin that package.json bin points at", () => {
+  // Every `bin` entry must live inside the directory the build emits into: this is the agreement
+  // that keeps the installed bins working, and it is the trap the issue is about.
+  for (const target of binTargets) {
+    assert.ok(
+      target.startsWith(outDirPrefix),
+      `package.json bin "${target}" is not inside the build outDir "${declaredOutDir}"`,
+    );
+  }
+
   // A plain `npm run build` redirected into a temp outDir proves the script really emits the
-  // compiled entry that `bin.multica-doctor-check` points at, without writing the git-ignored
-  // repo `dist/` and without going through `npm pack`.
+  // compiled entry, without writing the git-ignored repo `dist/` and without going through
+  // `npm pack`.
   const outDir = join(workDir, "dist");
   const buildArgs = [npmCli, "run", "build", "--", "--outDir", outDir];
   execFileSync(process.execPath, buildArgs, { ...npmOptions, cwd: repoRoot });
   // The same build run twice must be idempotent.
   execFileSync(process.execPath, buildArgs, { ...npmOptions, cwd: repoRoot });
 
-  const binPath = join(outDir, "bin", "multica-doctor-check.js");
-  assert.ok(existsSync(binPath), "npm run build did not emit bin/multica-doctor-check.js");
-  assert.doesNotMatch(readFileSync(binPath, "utf8"), /\.ts["']/);
+  // Resolve the emitted path from `bin` itself: `dist/bin/multica-doctor-check.js` becomes
+  // `<temp>/bin/multica-doctor-check.js`.
+  const emitted = [];
+  for (const target of binTargets) {
+    const emittedPath = join(outDir, target.slice(outDirPrefix.length));
+    assert.ok(
+      existsSync(emittedPath),
+      `npm run build did not emit "${target}" under the outDir`,
+    );
+    assert.doesNotMatch(readFileSync(emittedPath, "utf8"), /\.ts["']/);
+    emitted.push(emittedPath);
+  }
+  assert.equal(
+    new Set(emitted).size,
+    1,
+    "every bin entry should resolve to the same emitted entry",
+  );
+  const [binPath] = emitted;
 
   // The emitted entry runs under plain node (no TypeScript type stripping). An empty
   // feedback-events directory and a token make every probe pass.
