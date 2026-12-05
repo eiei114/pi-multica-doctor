@@ -15,8 +15,10 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { FEEDBACK_EVENTS_RELATIVE } from "../src/probes/feedback_jsonl.ts";
+import { packedEntryFromPackJson } from "./npm-pack-json.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+const packageName = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).name;
 // Run npm through the current Node binary so the test also works on Windows.
 const npmCli = [
   process.env.npm_execpath,
@@ -40,7 +42,7 @@ test("npm pack ships a JS bin that runs from an installed tarball", () => {
     [npmCli, "pack", "--json", "--pack-destination", packDir],
     { ...npmOptions, cwd: repoRoot },
   );
-  const [packed] = JSON.parse(packOutput);
+  const packed = packedEntryFromPackJson(packOutput, packageName, "tests/pack-install.test.mjs");
   const tarball = join(packDir, packed.filename);
 
   // Install the tarball into a throwaway project, fully offline.

@@ -5,7 +5,10 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { packedEntryFromPackJson } from "./npm-pack-json.mjs";
+
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+const packageName = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).name;
 // Run npm through the current Node binary so the test also works on Windows.
 const npmCli = [
   process.env.npm_execpath,
@@ -42,7 +45,7 @@ test("every relative README link resolves to a file the npm tarball ships", () =
     [npmCli, "pack", "--dry-run", "--json"],
     { cwd: repoRoot, timeout: 180_000, encoding: "utf8" },
   );
-  const [packed] = JSON.parse(packOutput);
+  const packed = packedEntryFromPackJson(packOutput, packageName, "tests/readme-links.test.mjs");
   const packedPaths = packed.files.map((file) => file.path);
   const readme = readFileSync(join(repoRoot, "README.md"), "utf8");
   const missing = unshippedReadmeLinks(readme, packedPaths);
