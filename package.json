@@ -1,6 +1,6 @@
 {
   "name": "pi-multica-doctor",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Multica workspace health, one command",
   "type": "module",
   "license": "MIT",
@@ -31,7 +31,10 @@
     "src/",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CODE_OF_CONDUCT.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",

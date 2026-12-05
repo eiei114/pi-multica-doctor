@@ -6,7 +6,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/pi-multica-doctor.svg)](https://www.npmjs.com/package/pi-multica-doctor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Pi package](https://img.shields.io/badge/pi-package-purple.svg)](https://pi.dev/packages)
-[![Trusted Publishing](https://img.shields.io/badge/npm-Trusted%20Publishing-blue.svg)](.github/workflows/publish.yml)
+[![Trusted Publishing](https://img.shields.io/badge/npm-Trusted%20Publishing-blue.svg)](https://github.com/eiei114/pi-multica-doctor/blob/main/.github/workflows/publish.yml)
 
 > Multica workspace health, one command.
 
@@ -145,7 +145,7 @@ The installed package exposes the same checks as the bins `pi-multica-doctor` an
 | `src/multica_doctor_check.ts` | Check runner and the JSON report contract (`CHECK_NAMES`, `results`) |
 | `src/probes/auth_context.ts` | `auth_context` probe |
 | `src/probes/feedback_jsonl.ts` | `feedback_jsonl` probe and feedback-events directory discovery |
-| `README.md`, `LICENSE`, `CHANGELOG.md` | Shipped package docs |
+| `README.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` | Shipped package docs |
 
 Those are the paths listed in `files` in [`package.json`](package.json); `tests/` and the GitHub workflows stay in the repository and are not part of the npm tarball.
 
@@ -163,12 +163,12 @@ pi -e .
 
 ## Release
 
-Publishing uses npm Trusted Publishing by GitHub OIDC (`id-token: write` in [`.github/workflows/publish.yml`](.github/workflows/publish.yml)). No `NPM_TOKEN` is stored in repository secrets, and none should be added.
+Publishing uses npm Trusted Publishing by GitHub OIDC (`id-token: write` in [`.github/workflows/publish.yml`](https://github.com/eiei114/pi-multica-doctor/blob/main/.github/workflows/publish.yml)). No `NPM_TOKEN` is stored in repository secrets, and none should be added.
 
 Pushes and merges to `main` run CI only. A release is prepared in a pull request and then started explicitly:
 
 1. The `version` bump in `package.json` and the matching `CHANGELOG.md` entry ride in the same pull request. The workflows read the version from `package.json` on `main`.
-2. After that pull request merges, an owner dispatches [`.github/workflows/auto-release.yml`](.github/workflows/auto-release.yml) on `main` with `release_authorized` set to `true`. It skips when the version matches the last `v*` tag or the tag already exists; otherwise it creates and pushes `v<version>`, opens the GitHub release, and triggers `publish.yml` for that tag.
+2. After that pull request merges, an owner dispatches [`.github/workflows/auto-release.yml`](https://github.com/eiei114/pi-multica-doctor/blob/main/.github/workflows/auto-release.yml) on `main` with `release_authorized` set to `true`. It skips when the version matches the last `v*` tag or the tag already exists; otherwise it creates and pushes `v<version>`, opens the GitHub release, and triggers `publish.yml` for that tag.
 3. `publish.yml` checks out the ref, runs `npm ci` and `npm run ci`, skips a version that npm already has, and runs `npm publish --access public`.
 
 `publish.yml` also runs on a `v*.*.*` tag push, on a published GitHub release, on a manual dispatch with an optional `ref`, and when the workflow file itself changes on `main`. Ordinary maintenance verification must not publish: do not tag or dispatch these workflows unless a release is authorized.
