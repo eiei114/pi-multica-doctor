@@ -23,13 +23,23 @@ export default function (pi: ExtensionAPI) {
       const result = runDoctorCheckSafely(multicaDoctorCheck);
       const formatted = JSON.stringify(result, null, 2);
       if (ctx.hasUI) {
+        // Pi owns the terminal: raw stdout writes land on top of the TUI.
+        // Deliver the report as a custom message, like the tool surface.
+        pi.sendMessage({
+          customType: "multica-doctor-check",
+          content: formatted,
+          display: true,
+          details: result,
+        });
         ctx.ui.notify(
           result.pass
             ? "Multica workspace checks passed"
             : `${result.fail_count} Multica workspace check(s) failed`,
           result.pass ? "info" : "warning",
         );
+        return;
       }
+      // Headless (e.g. RPC mode): stdout is the transport the host reads.
       console.log(formatted);
     },
   });

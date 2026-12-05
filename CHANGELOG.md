@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.1.10] - 2026-12-05
+
+- Stop the `/multica-doctor-check` slash command from printing JSON over the live Pi TUI: with a UI it now delivers the report as a `multica-doctor-check` custom message via `pi.sendMessage` (the same content the `multica_doctor_check` tool returns) and keeps the pass/fail `notify` summary, writing nothing to stdout. The headless path (`ctx.hasUI === false`, e.g. RPC mode) still prints the JSON report to stdout, which is the transport the host reads there. The CLI bins and the tool output are unchanged.
+- Add `tests/extension-command.test.mjs`: drives the registered command handler with fake `ctx` objects and asserts the UI path sends the custom message plus notification with zero stdout writes, and the headless path prints the report and sends no message.
+
 ## [0.1.9] - 2026-12-05
 
 - Ship the docs the README links: `CONTRIBUTING.md`, `SECURITY.md` and `CODE_OF_CONDUCT.md` are now in `package.json` `files`, so the README's Docs and Security links no longer 404 on the npm package page. The README's "Package contents" table lists the new shipped docs, and its GitHub-workflow links now point at absolute GitHub URLs because the workflows stay repository-only.
