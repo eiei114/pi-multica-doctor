@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.1.9] - 2026-12-05
+
+- Ship the docs the README links: `CONTRIBUTING.md`, `SECURITY.md` and `CODE_OF_CONDUCT.md` are now in `package.json` `files`, so the README's Docs and Security links no longer 404 on the npm package page. The README's "Package contents" table lists the new shipped docs, and its GitHub-workflow links now point at absolute GitHub URLs because the workflows stay repository-only.
+- Add a tarball link guard (`tests/readme-links.test.mjs`): it parses `npm pack --dry-run --json` and fails when a relative Markdown link target in `README.md` is absent from the packed file list ("README links X but the tarball omits it"). Anchors and external URLs are skipped, and a directory link must match a packed entry prefix. No runtime dependency, report-contract, probe, or CLI change.
+
 ## [0.1.8] - 2026-12-04
 
 - Make `npm run build` actually build: it now runs `tsc -p tsconfig.build.json` and emits the compiled CLI into `dist/`, the output both installed bins run. The `build:cli` alias is folded into `build`, and `prepack` calls `npm run build`. `npm run typecheck` stays the `--noEmit` gate used by `npm run ci`, and no report-contract, probe, or CLI behaviour changes.
