@@ -73,7 +73,7 @@ Set `OBSIDIAN_VAULT_ROOT` when the checkout is not the vault root.
 /multica-doctor-check
 ```
 
-The command prints the JSON report and, when Pi has a UI, notifies it with the pass/fail summary.
+When Pi has a UI, the command never writes to stdout: it delivers the JSON report as a `multica-doctor-check` custom message in the transcript and notifies the UI with the pass/fail summary, so the live TUI stays intact. Without a UI (headless modes such as RPC), it prints the JSON report to stdout as before.
 
 ### Pi tool
 
