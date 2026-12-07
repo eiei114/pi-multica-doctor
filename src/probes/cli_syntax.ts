@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { statSync } from "node:fs";
+import { delimiter, join } from "node:path";
 
 import type { ProbeResult } from "../multica_doctor_check.ts";
 
@@ -28,17 +30,61 @@ export interface CliSyntaxDeps {
   runHelp: () => CliHelpOutcome;
 }
 
+/** Windows resolves a bare command through PATHEXT; mirror its order for the lookup. */
+const WINDOWS_EXECUTABLE_EXTENSIONS = [".com", ".exe", ".bat", ".cmd"] as const;
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolve `multica` on PATH before spawning, so an installation that is not
+ * there stays a clean "not found" result instead of a shell's exit code (a
+ * shell reports a missing command as exit 1, not ENOENT, on Windows).
+ * Returns null when PATH holds no such command.
+ */
+export function resolveCliCommand(
+  env: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const pathValue = env.PATH ?? env.Path ?? "";
+  const extensions =
+    process.platform === "win32" ? WINDOWS_EXECUTABLE_EXTENSIONS : [""];
+  for (const entry of pathValue.split(delimiter)) {
+    const dir = entry.trim().replace(/^"(.*)"$/, "$1");
+    if (!dir) continue;
+    for (const extension of extensions) {
+      const candidate = join(dir, `${CLI_HELP_COMMAND}${extension}`);
+      if (isFile(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
 const defaultDeps = (): CliSyntaxDeps => ({
   runHelp: () => {
-    const result = spawnSync(CLI_HELP_COMMAND, [...CLI_HELP_ARGS], {
+    const command = resolveCliCommand();
+    if (command === null) {
+      return { status: null, stdout: "", errorCode: "ENOENT" };
+    }
+    const options = {
       timeout: CLI_HELP_TIMEOUT_MS,
-      encoding: "utf8",
-      // Windows installs CLI shims as .cmd files, which Node only runs via a shell.
-      // Command and arguments are fixed constants, so nothing user-controlled
-      // reaches the shell.
-      shell: process.platform === "win32",
+      encoding: "utf8" as const,
       windowsHide: true,
-    });
+    };
+    // npm installs Windows shims as .cmd/.bat files, which Node only runs through
+    // a shell. Command and arguments are fixed constants, never user input.
+    const isShellScript =
+      process.platform === "win32" && /\.(cmd|bat)$/i.test(command);
+    const result = isShellScript
+      ? spawnSync(`"${command}" ${CLI_HELP_ARGS.join(" ")}`, {
+          ...options,
+          shell: true,
+        })
+      : spawnSync(command, [...CLI_HELP_ARGS], options);
     return {
       status: result.status,
       stdout: result.stdout ?? "",

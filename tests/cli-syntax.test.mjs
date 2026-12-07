@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import {
@@ -11,7 +14,9 @@ import {
   CLI_HELP_COMMAND,
   CLI_HELP_TIMEOUT_MS,
   EXPECTED_HELP_TOKENS,
+  resolveCliCommand,
 } from "../src/probes/cli_syntax.ts";
+import { createMulticaCliShim } from "./multica-cli-shim.mjs";
 
 const HELP_TEXT =
   "Usage: multica issue status <id> <status>\n\nSet the status of an issue.\n";
@@ -37,6 +42,36 @@ test("the probe contract is a fixed local --help invocation with exact tokens", 
   assert.deepEqual([...CLI_HELP_ARGS], ["issue", "status", "--help"]);
   assert.deepEqual([...EXPECTED_HELP_TOKENS], ["issue status", "<status>"]);
   assert.ok(Number.isFinite(CLI_HELP_TIMEOUT_MS) && CLI_HELP_TIMEOUT_MS > 0);
+});
+
+test("resolveCliCommand finds the CLI on PATH and reports a missing one", () => {
+  const shimDir = createMulticaCliShim(
+    join(mkdtempSync(join(tmpdir(), "cli-syntax-")), "shim"),
+  );
+  const found = resolveCliCommand({ PATH: shimDir });
+  assert.ok(found, "the shim on PATH must resolve");
+  assert.ok(found.startsWith(shimDir), `resolved inside PATH: ${found}`);
+
+  const emptyDir = join(mkdtempSync(join(tmpdir(), "cli-syntax-")), "empty");
+  assert.equal(resolveCliCommand({ PATH: emptyDir }), null);
+  assert.equal(resolveCliCommand({ PATH: "" }), null);
+});
+
+test("the default runner reports a missing CLI instead of throwing", () => {
+  const savedPath = process.env.PATH;
+  const savedPathAlt = process.env.Path;
+  process.env.PATH = "";
+  delete process.env.Path;
+  try {
+    const result = checkCliSyntax();
+    assert.equal(result.status, "fail");
+    assert.match(result.detail ?? "", /multica CLI not found on PATH/);
+    assert.match(result.hint ?? "", /PATH/);
+  } finally {
+    if (savedPath === undefined) delete process.env.PATH;
+    else process.env.PATH = savedPath;
+    if (savedPathAlt !== undefined) process.env.Path = savedPathAlt;
+  }
 });
 
 test("cli_syntax passes when the help shows the expected surface", () => {
