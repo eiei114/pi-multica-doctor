@@ -1,14 +1,18 @@
 /**
  * pi-multica-doctor — Multica workspace health diagnostics
  *
- * Walking skeleton: returns a static JSON contract. auth_context and
- * feedback_jsonl are real probes; the other three are stubbed as pass.
+ * Walking skeleton: returns a static JSON contract. auth_context, cli_syntax
+ * and feedback_jsonl are real probes; the other two are stubbed as pass.
  */
 
 import {
   checkAuthContext,
   type AuthContextDeps,
 } from "./probes/auth_context.ts";
+import {
+  checkCliSyntax,
+  type CliSyntaxDeps,
+} from "./probes/cli_syntax.ts";
 import {
   checkFeedbackJsonl,
   type FeedbackJsonlDeps,
@@ -52,6 +56,7 @@ export type DoctorProbe = () => ProbeResult;
 
 export interface MulticaDoctorCheckOptions {
   authContext?: AuthContextDeps;
+  cliSyntax?: CliSyntaxDeps;
   feedbackJsonl?: FeedbackJsonlDeps;
   /** Optional per-check overrides, primarily for testing failure boundaries. */
   probeOverrides?: Partial<Record<CheckName, DoctorProbe>>;
@@ -82,6 +87,9 @@ function buildProbeResults(options: MulticaDoctorCheckOptions = {}): ProbeResult
       if (override) return override();
       if (check === "auth_context") {
         return checkAuthContext(options.authContext);
+      }
+      if (check === "cli_syntax") {
+        return checkCliSyntax(options.cliSyntax);
       }
       if (check === "feedback_jsonl") {
         return checkFeedbackJsonl(options.feedbackJsonl);

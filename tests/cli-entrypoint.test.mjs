@@ -50,6 +50,12 @@ test("CLI JSON output reports which probes ran", () => {
       existsSync: () => false,
       getToken: () => "test-token",
     },
+    cliSyntax: {
+      runHelp: () => ({
+        status: 0,
+        stdout: "Usage: multica issue status <id> <status>\n",
+      }),
+    },
     feedbackJsonl: {
       cwd: () => "/workspace",
       discoverJsonlFiles: () => [],
@@ -84,9 +90,9 @@ test("CLI JSON output reports which probes ran", () => {
       ["stuck_runs", "pass"],
     ],
   );
-  assert.match(
+  assert.equal(
     parsed.results.find(({ check }) => check === "cli_syntax").detail,
-    /not implemented yet/,
+    "multica issue status --help exited 0 and shows: issue status, <status>",
   );
   assert.equal(exitCode, 0);
 });

@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- Implement the `cli_syntax` probe (`src/probes/cli_syntax.ts`): it runs one local `multica issue status --help` command with a 5-second timeout and passes only when the help exits `0` and still shows the exact expected tokens exported as `EXPECTED_HELP_TOKENS` (`issue status` and `<status>`). A missing `multica` CLI, a spawn error, a timeout, a non-zero exit, or a changed help surface is now a reported `fail` with a bounded detail and an actionable hint instead of the previous stubbed pass. Help output and environment values are never printed, and no network call is made. The command runner is injected (`CliSyntaxDeps`), `probeOverrides` keeps working, and `registry_tables`/`stuck_runs` remain the only stubbed checks. The README's feature list, check descriptions, JSON `results` example and Package contents table match the new behaviour.
+
 ## [0.1.10] - 2026-12-05
 
 - Stop the `/multica-doctor-check` slash command from printing JSON over the live Pi TUI: with a UI it now delivers the report as a `multica-doctor-check` custom message via `pi.sendMessage` (the same content the `multica_doctor_check` tool returns) and keeps the pass/fail `notify` summary, writing nothing to stdout. The headless path (`ctx.hasUI === false`, e.g. RPC mode) still prints the JSON report to stdout, which is the transport the host reads there. The CLI bins and the tool output are unchanged.

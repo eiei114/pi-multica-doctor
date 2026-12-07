@@ -10,11 +10,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { FEEDBACK_EVENTS_RELATIVE } from "../src/probes/feedback_jsonl.ts";
+import { createMulticaCliShim, envWithPath } from "./multica-cli-shim.mjs";
 import { packedEntryFromPackJson } from "./npm-pack-json.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -68,15 +69,22 @@ test("npm pack ships a JS bin that runs from an installed tarball", () => {
   const binPath = join(installedRoot, binRelative);
   assert.doesNotMatch(readFileSync(binPath, "utf8"), /\.ts["']/);
 
-  // An empty feedback-events directory and a token make every probe pass.
+  // An empty feedback-events directory, a token and a fake `multica` CLI on
+  // PATH make every probe pass.
   mkdirSync(join(projectDir, FEEDBACK_EVENTS_RELATIVE), { recursive: true });
   const baseEnv = { ...process.env };
   delete baseEnv.OBSIDIAN_VAULT_ROOT;
+  const shimDir = createMulticaCliShim(join(workDir, "shim"));
+  const basePath = baseEnv.PATH ?? baseEnv.Path ?? "";
+  const passingEnv = envWithPath(
+    { ...baseEnv, MULTICA_TOKEN: "smoke-token" },
+    `${shimDir}${delimiter}${basePath}`,
+  );
 
   const passing = spawnSync(process.execPath, [binPath], {
     ...npmOptions,
     cwd: projectDir,
-    env: { ...baseEnv, MULTICA_TOKEN: "smoke-token" },
+    env: passingEnv,
   });
   assert.equal(passing.status, 0, passing.stderr);
   assert.notEqual(
@@ -91,7 +99,7 @@ test("npm pack ships a JS bin that runs from an installed tarball", () => {
   assert.equal(passReport.results.length, passReport.checks.length);
 
   // Without MULTICA_TOKEN the auth_context probe fails: exit 1, pass false.
-  const failingEnv = { ...baseEnv };
+  const failingEnv = envWithPath(baseEnv, `${shimDir}${delimiter}${basePath}`);
   delete failingEnv.MULTICA_TOKEN;
   const failing = spawnSync(process.execPath, [binPath], {
     ...npmOptions,
@@ -105,6 +113,24 @@ test("npm pack ships a JS bin that runs from an installed tarball", () => {
   assert.ok(failReport.fail_count >= 1);
   assert.ok(failReport.failures.some(({ check }) => check === "auth_context"));
 
+  // Without a `multica` CLI on PATH, cli_syntax is a reported failure, not a
+  // silent pass. PATH keeps only the Node binary directory, which has no multica.
+  const noCli = spawnSync(process.execPath, [binPath], {
+    ...npmOptions,
+    cwd: projectDir,
+    env: envWithPath(
+      { ...baseEnv, MULTICA_TOKEN: "smoke-token" },
+      dirname(process.execPath),
+    ),
+  });
+  assert.equal(noCli.status, 1, noCli.stderr);
+  const noCliReport = JSON.parse(noCli.stdout);
+  assert.equal(noCliReport.pass, false);
+  const cliFailure = noCliReport.failures.find(({ check }) => check === "cli_syntax");
+  assert.ok(cliFailure, "cli_syntax must fail when the multica CLI is missing");
+  assert.match(cliFailure.detail, /multica CLI not found on PATH/);
+  assert.match(cliFailure.hint, /PATH/);
+
   // npm exposes bins as symlinks in `node_modules/.bin`, and macOS resolves temp dirs through
   // `/private/var`: a symlinked invocation path must still run the bin and print the report.
   const linkedBin = join(workDir, "linked-bin.js");
@@ -117,7 +143,7 @@ test("npm pack ships a JS bin that runs from an installed tarball", () => {
   const viaLink = spawnSync(process.execPath, [linkedBin], {
     ...npmOptions,
     cwd: projectDir,
-    env: { ...baseEnv, MULTICA_TOKEN: "smoke-token" },
+    env: passingEnv,
   });
   assert.equal(viaLink.status, 0, viaLink.stderr);
   assert.notEqual(viaLink.stdout.trim(), "", "the symlinked bin printed no report");
