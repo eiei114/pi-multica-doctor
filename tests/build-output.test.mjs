@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { FEEDBACK_EVENTS_RELATIVE } from "../src/probes/feedback_jsonl.ts";
+import { createMulticaCliShim, envWithPath } from "./multica-cli-shim.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 // Run npm through the current Node binary so the test also works on Windows.
@@ -79,15 +80,21 @@ test("npm run build emits the runnable bin that package.json bin points at", () 
   const [binPath] = emitted;
 
   // The emitted entry runs under plain node (no TypeScript type stripping). An empty
-  // feedback-events directory and a token make every probe pass.
+  // feedback-events directory, a token and a fake `multica` CLI on PATH make every
+  // probe pass.
   const runDir = join(workDir, "run");
   mkdirSync(join(runDir, FEEDBACK_EVENTS_RELATIVE), { recursive: true });
   const baseEnv = { ...process.env };
   delete baseEnv.OBSIDIAN_VAULT_ROOT;
+  const shimDir = createMulticaCliShim(join(workDir, "shim"));
+  const basePath = baseEnv.PATH ?? baseEnv.Path ?? "";
   const run = spawnSync(process.execPath, [binPath], {
     ...npmOptions,
     cwd: runDir,
-    env: { ...baseEnv, MULTICA_TOKEN: "smoke-token" },
+    env: envWithPath(
+      { ...baseEnv, MULTICA_TOKEN: "smoke-token" },
+      `${shimDir}${delimiter}${basePath}`,
+    ),
   });
   assert.equal(run.status, 0, run.stderr);
   assert.notEqual(run.stdout.trim(), "", "the built bin printed no report");

@@ -18,6 +18,13 @@ const healthyAuthContext = {
   getToken: () => "test-token",
 };
 
+const healthyCliSyntax = {
+  runHelp: () => ({
+    status: 0,
+    stdout: "Usage: multica issue status <id> <status>\n",
+  }),
+};
+
 const healthyFeedbackJsonl = {
   cwd: () => "/workspace",
   discoverJsonlFiles: () => [join("/workspace", "feedback-events", "2026-11.jsonl")],
@@ -26,6 +33,7 @@ const healthyFeedbackJsonl = {
 
 const healthyDeps = {
   authContext: healthyAuthContext,
+  cliSyntax: healthyCliSyntax,
   feedbackJsonl: healthyFeedbackJsonl,
 };
 
@@ -64,12 +72,14 @@ test("stubbed probes say they are not implemented yet", () => {
   const result = multicaDoctorCheck(healthyDeps);
   const stubs = result.results.filter(
     ({ check }) =>
-      check !== "auth_context" && check !== "feedback_jsonl",
+      check !== "auth_context" &&
+      check !== "cli_syntax" &&
+      check !== "feedback_jsonl",
   );
 
   assert.deepEqual(
     stubs.map(({ check }) => check),
-    ["cli_syntax", "registry_tables", "stuck_runs"],
+    ["registry_tables", "stuck_runs"],
   );
   for (const stub of stubs) {
     assert.equal(stub.status, "pass");
@@ -84,14 +94,17 @@ test("stubbed probes say they are not implemented yet", () => {
 test("real probes keep their own details in results", () => {
   const result = multicaDoctorCheck(healthyDeps);
   const auth = result.results.find(({ check }) => check === "auth_context");
+  const cli = result.results.find(({ check }) => check === "cli_syntax");
   const feedback = result.results.find(
     ({ check }) => check === "feedback_jsonl",
   );
 
   assert.match(auth?.detail ?? "", /daemon_task_context\.json: absent/);
   assert.match(auth?.detail ?? "", /MULTICA_TOKEN: present/);
+  assert.match(cli?.detail ?? "", /multica issue status --help exited 0 and shows/);
   assert.match(feedback?.detail ?? "", /valid JSON lines/);
   assert.doesNotMatch(auth?.detail ?? "", /not implemented yet/);
+  assert.doesNotMatch(cli?.detail ?? "", /not implemented yet/);
   assert.doesNotMatch(feedback?.detail ?? "", /not implemented yet/);
 });
 
@@ -116,6 +129,7 @@ test("non-implemented probes remain stubbed as pass", () => {
     assert.ok(CHECK_NAMES.includes(probe.check));
     if (
       probe.check !== "auth_context" &&
+      probe.check !== "cli_syntax" &&
       probe.check !== "feedback_jsonl"
     ) {
       assert.equal(probe.status, "pass");
@@ -250,6 +264,7 @@ test("multicaDoctorCheck includes auth_context failure in failures array", () =>
       existsSync: () => true,
       getToken: () => undefined,
     },
+    cliSyntax: healthyCliSyntax,
     feedbackJsonl: healthyFeedbackJsonl,
   });
 
@@ -261,6 +276,7 @@ test("multicaDoctorCheck includes auth_context failure in failures array", () =>
 test("multicaDoctorCheck includes feedback_jsonl failure in failures array", () => {
   const result = multicaDoctorCheck({
     authContext: healthyAuthContext,
+    cliSyntax: healthyCliSyntax,
     feedbackJsonl: {
       cwd: () => "/workspace",
       discoverJsonlFiles: () => [join("/workspace", "feedback-events", "2026-11.jsonl")],
@@ -277,6 +293,7 @@ test("multicaDoctorCheck includes feedback_jsonl failure in failures array", () 
 test("multicaDoctorCheck still returns the full contract when a directory is missing", () => {
   const result = multicaDoctorCheck({
     authContext: healthyAuthContext,
+    cliSyntax: healthyCliSyntax,
     feedbackJsonl: {
       cwd: () => "/workspace",
       discoverJsonlFiles: () => {
