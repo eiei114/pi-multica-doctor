@@ -15,6 +15,11 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { FEEDBACK_EVENTS_RELATIVE } from "../src/probes/feedback_jsonl.ts";
+import {
+  LOCAL_ISSUE_IMPORT_HEADER,
+  MANAGED_PROJECTS_RELATIVE,
+  PROJECTS_HEADER,
+} from "../src/probes/registry_tables.ts";
 import { createMulticaCliShim, envWithPath } from "./multica-cli-shim.mjs";
 import { packedEntryFromPackJson } from "./npm-pack-json.mjs";
 
@@ -69,9 +74,29 @@ test("npm pack ships a JS bin that runs from an installed tarball", () => {
   const binPath = join(installedRoot, binRelative);
   assert.doesNotMatch(readFileSync(binPath, "utf8"), /\.ts["']/);
 
-  // An empty feedback-events directory, a token and a fake `multica` CLI on
-  // PATH make every probe pass.
+  // An empty feedback-events directory, a well-formed registry file, a token
+  // and a fake `multica` CLI on PATH make every probe pass.
   mkdirSync(join(projectDir, FEEDBACK_EVENTS_RELATIVE), { recursive: true });
+  const registryPath = join(projectDir, MANAGED_PROJECTS_RELATIVE);
+  mkdirSync(dirname(registryPath), { recursive: true });
+  writeFileSync(
+    registryPath,
+    [
+      "## Projects",
+      "",
+      PROJECTS_HEADER,
+      "|---|---|---|---|---|---|---|---|",
+      "| pack-install-smoke | prj_1 | Smoke | eiei114/pi-multica-doctor | active | high | ai | notes |",
+      "",
+      "## Local Issue Import mapping",
+      "",
+      LOCAL_ISSUE_IMPORT_HEADER,
+      "|---|---|---|---|---|",
+      "| pack-install-smoke | 4_Project/OSS/pi-multica-doctor | issues | *.md | true |",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
   const baseEnv = { ...process.env };
   delete baseEnv.OBSIDIAN_VAULT_ROOT;
   const shimDir = createMulticaCliShim(join(workDir, "shim"));

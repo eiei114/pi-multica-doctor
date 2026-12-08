@@ -17,6 +17,10 @@ import {
   resolveCliCommand,
 } from "../src/probes/cli_syntax.ts";
 import { createMulticaCliShim } from "./multica-cli-shim.mjs";
+import {
+  LOCAL_ISSUE_IMPORT_HEADER,
+  PROJECTS_HEADER,
+} from "../src/probes/registry_tables.ts";
 
 const HELP_TEXT =
   "Usage: multica issue status <id> <status>\n\nSet the status of an issue.\n";
@@ -29,6 +33,25 @@ const healthyAuthContext = {
   cwd: () => "/workspace",
   existsSync: () => false,
   getToken: () => "test-token",
+};
+
+const healthyRegistryTables = {
+  cwd: () => "/workspace",
+  readText: () =>
+    [
+      "## Projects",
+      "",
+      PROJECTS_HEADER,
+      "|---|---|---|---|---|---|---|---|",
+      "| pi-multica-doctor | prj_1 | Doctor | eiei114/pi-multica-doctor | active | high | ai | notes |",
+      "",
+      "## Local Issue Import mapping",
+      "",
+      LOCAL_ISSUE_IMPORT_HEADER,
+      "|---|---|---|---|---|",
+      "| pi-multica-doctor | 4_Project/OSS/pi-multica-doctor | issues | *.md | true |",
+      "",
+    ].join("\n"),
 };
 
 const healthyFeedbackJsonl = {
@@ -192,6 +215,7 @@ test("multicaDoctorCheck runs the cli_syntax probe exactly once per run", () => 
   const result = multicaDoctorCheck({
     authContext: healthyAuthContext,
     feedbackJsonl: healthyFeedbackJsonl,
+    registryTables: healthyRegistryTables,
     cliSyntax: {
       runHelp: () => {
         calls += 1;
@@ -211,6 +235,7 @@ test("a cli_syntax failure lands in failures with detail and hint", () => {
   const result = multicaDoctorCheck({
     authContext: healthyAuthContext,
     feedbackJsonl: healthyFeedbackJsonl,
+    registryTables: healthyRegistryTables,
     cliSyntax: {
       runHelp: () => ({ status: null, stdout: "", errorCode: "ENOENT" }),
     },
@@ -228,6 +253,7 @@ test("probeOverrides still wins for cli_syntax without running the probe", () =>
   const results = getProbeResults({
     authContext: healthyAuthContext,
     feedbackJsonl: healthyFeedbackJsonl,
+    registryTables: healthyRegistryTables,
     cliSyntax: {
       runHelp: () => {
         calls += 1;
@@ -256,6 +282,7 @@ test("a throwing cli_syntax runner inside multicaDoctorCheck never escapes", () 
     result = multicaDoctorCheck({
       authContext: healthyAuthContext,
       feedbackJsonl: healthyFeedbackJsonl,
+      registryTables: healthyRegistryTables,
       cliSyntax: {
         runHelp: () => {
           throw new Error("runner exploded");

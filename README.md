@@ -14,17 +14,18 @@
 
 `pi-multica-doctor` is a TypeScript Pi package that reports read-only Multica workspace diagnostics as JSON. Run it as the `/multica-doctor-check` slash command, let an agent call the `multica_doctor_check` tool, or run the bundled CLI from a shell or script.
 
-It surfaces problems and hints. It never repairs anything, never mutates Multica state, and never writes to your vault. Three probes really run today, `auth_context`, `cli_syntax` and `feedback_jsonl`; the other two check names are reserved and report `pass` without checking, which the report states explicitly.
+It surfaces problems and hints. It never repairs anything, never mutates Multica state, and never writes to your vault. Four probes really run today, `auth_context`, `cli_syntax`, `registry_tables` and `feedback_jsonl`; the remaining check name is reserved and reports `pass` without checking, which the report states explicitly.
 
 ## Features
 
 - Read-only diagnostics with a stable JSON report: `checks`, `pass`, `fail_count`, `failures`, and a per-check `results` array.
 - `auth_context` probe: reports whether `MULTICA_TOKEN` is set and whether a stale `.multica/daemon_task_context.json` is left in the working directory. Presence only — the token value is never read or printed.
 - `cli_syntax` probe: runs one local `multica issue status --help` command with a timeout and passes only when the help still shows the exact expected tokens (`issue status` and `<status>`). A missing `multica` CLI, a non-zero exit, a timeout, or a changed surface is a reported `fail` with a hint — never a silent pass. Help output and environment values are never printed.
+- `registry_tables` probe: validates the `Projects` and `Local Issue Import mapping` tables in the vault's `4_Project/Multica-Agent-Strategy/Registry/managed-projects.md` against pinned header lines, and reports a missing file, a missing section, a changed header or a row with the wrong cell count as a `fail` with a bounded section/line list.
 - `feedback_jsonl` probe: parses every nonblank line of the `.jsonl` files directly in the vault's `feedback-events` directory and reports invalid lines as a bounded `file:line` list plus one short excerpt.
 - `results` lists one entry per check in `checks` order with its own `status` and `detail`, so a passing report still shows which probes really ran.
 - Three entry points: a Pi slash command, a Pi tool for agents, and a CLI that prints the report to stdout and exits `0` on pass or `1` on fail.
-- `registry_tables` and `stuck_runs` are not implemented yet. They report `pass` without checking and say so in their `detail`, so nothing hides behind a green report.
+- `stuck_runs` is not implemented yet. It reports `pass` without checking and says so in its `detail`, so nothing hides behind a green report.
 - No network calls and no secret handling beyond token presence checks.
 
 ## Install
@@ -106,7 +107,7 @@ Agents can call `multica_doctor_check` directly. The tool takes no parameters an
     {
       "check": "registry_tables",
       "status": "pass",
-      "detail": "registry_tables probe is not implemented yet; it reports pass without checking"
+      "detail": "Projects and Local Issue Import mapping tables match their pinned headers and row widths"
     },
     {
       "check": "feedback_jsonl",
@@ -125,7 +126,8 @@ Agents can call `multica_doctor_check` directly. The tool takes no parameters an
 - **`auth_context`** checks that `MULTICA_TOKEN` is nonempty and that `.multica/daemon_task_context.json` is absent from the current working directory. It does not validate the token with Multica.
 - **`feedback_jsonl`** parses each nonblank line of the `.jsonl` files directly in the vault's `feedback-events` directory. The probe looks for that directory under `OBSIDIAN_VAULT_ROOT` when the variable is set, and under the current working directory when it is unset, so `OBSIDIAN_VAULT_ROOT` takes precedence and there is no fallback to the working directory when the configured directory is missing. The directory is resolved from the `FEEDBACK_EVENTS_RELATIVE` constant in [`src/probes/feedback_jsonl.ts`](src/probes/feedback_jsonl.ts), and a failure `detail` names the relative path that was searched. Each line is parsed on its own, so a pretty-printed JSON object spread over several lines is reported as invalid. A missing or unreadable directory, an unreadable file, or an invalid JSON line fails the probe; an existing directory with no `.jsonl` files passes.
 - **`cli_syntax`** runs the installed Multica CLI once, locally: `multica issue status --help`, with a 5-second timeout. It passes only when the command exits `0` and its help text contains the exact tokens exported as `EXPECTED_HELP_TOKENS` in [`src/probes/cli_syntax.ts`](src/probes/cli_syntax.ts) (`issue status` and `<status>`). The `multica` CLI must be installed and on `PATH`; a missing CLI, a non-zero exit, a timeout, or a changed help surface fails the check with an actionable hint instead of silently passing. Help output and environment values are never printed, and no network call is made.
-- **`registry_tables` and `stuck_runs`** are not implemented yet. They report `pass` without checking registry tables or stuck runs, and their `detail` says so.
+- **`registry_tables`** reads the vault's `4_Project/Multica-Agent-Strategy/Registry/managed-projects.md` and validates its two tables: `## Projects` (8 columns) and `## Local Issue Import mapping` (5 columns). The registry file is resolved from the `MANAGED_PROJECTS_RELATIVE` constant in [`src/probes/registry_tables.ts`](src/probes/registry_tables.ts) under `OBSIDIAN_VAULT_ROOT` when the variable is set, and under the current working directory when it is unset, and a missing or unreadable file fails the check with a `detail` naming the relative path searched. Each table's header must match the pinned header line exported as `PROJECTS_HEADER` or `LOCAL_ISSUE_IMPORT_HEADER`, and every row must have its header's cell count; a missing section, a changed header or a malformed row fails the check with a `detail` that names the section and line, bounded to a short list plus "and N more". The probe is read-only: it never writes or creates the registry file.
+- **`stuck_runs`** is not implemented yet. It reports `pass` without checking stuck runs, and its `detail` says so.
 
 ### CLI
 
@@ -147,6 +149,7 @@ The installed package exposes the same checks as the bins `pi-multica-doctor` an
 | `src/multica_doctor_check.ts` | Check runner and the JSON report contract (`CHECK_NAMES`, `results`) |
 | `src/probes/auth_context.ts` | `auth_context` probe |
 | `src/probes/cli_syntax.ts` | `cli_syntax` probe and its expected help-token contract |
+| `src/probes/registry_tables.ts` | `registry_tables` probe and the pinned managed-projects table headers |
 | `src/probes/feedback_jsonl.ts` | `feedback_jsonl` probe and feedback-events directory discovery |
 | `README.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` | Shipped package docs |
 
@@ -189,7 +192,7 @@ This README is the entry point on both GitHub and npm; the package keeps no sepa
 
 Pi packages can execute code with your local user permissions. Review extensions before installing third-party packages.
 
-This package is read-only: it checks whether `MULTICA_TOKEN` is set without reading its value, looks for a stale `.multica/daemon_task_context.json`, runs one local `multica issue status --help` command, and parses feedback JSONL files. It performs no network calls and writes nothing.
+This package is read-only: it checks whether `MULTICA_TOKEN` is set without reading its value, looks for a stale `.multica/daemon_task_context.json`, runs one local `multica issue status --help` command, validates the managed-projects registry tables, and parses feedback JSONL files. It performs no network calls and writes nothing.
 
 Only the latest published version receives security fixes. To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
