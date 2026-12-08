@@ -24,8 +24,13 @@ export interface RegistryTablesDeps {
   readText: (path: string, encoding: BufferEncoding) => string;
 }
 
+/**
+ * Default discovery, mirroring `feedback_jsonl`: `OBSIDIAN_VAULT_ROOT` wins over
+ * the working directory, and an injected `cwd` replaces both so a test never
+ * touches the real vault.
+ */
 const defaultDeps = (): RegistryTablesDeps => ({
-  cwd: () => process.cwd(),
+  cwd: () => process.env.OBSIDIAN_VAULT_ROOT ?? process.cwd(),
   readText: (path, encoding) => readFileSync(path, encoding),
 });
 
@@ -114,8 +119,10 @@ export function checkRegistryTables(
 ): ProbeResult {
   let content: string;
   try {
-    const root = process.env.OBSIDIAN_VAULT_ROOT ?? deps.cwd();
-    content = deps.readText(join(root, MANAGED_PROJECTS_RELATIVE), "utf8");
+    content = deps.readText(
+      join(deps.cwd(), MANAGED_PROJECTS_RELATIVE),
+      "utf8",
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return {

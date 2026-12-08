@@ -86,6 +86,18 @@ test("the pinned headers have the documented column shapes", () => {
   ]);
 });
 
+test("an injected cwd wins over OBSIDIAN_VAULT_ROOT so tests never read the real vault", () => {
+  const previous = process.env.OBSIDIAN_VAULT_ROOT;
+  process.env.OBSIDIAN_VAULT_ROOT = join(tmpdir(), "registry-never-read");
+  try {
+    const result = checkRegistryTables(depsFor(registryContent()));
+    assert.equal(result.status, "pass");
+  } finally {
+    if (previous === undefined) delete process.env.OBSIDIAN_VAULT_ROOT;
+    else process.env.OBSIDIAN_VAULT_ROOT = previous;
+  }
+});
+
 test("registry_tables passes when both tables match their pinned shapes", () => {
   const result = checkRegistryTables(depsFor(registryContent()));
 
