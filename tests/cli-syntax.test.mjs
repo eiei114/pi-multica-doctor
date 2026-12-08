@@ -282,7 +282,7 @@ test("a throwing cli_syntax runner inside multicaDoctorCheck never escapes", () 
     result = multicaDoctorCheck({
       authContext: healthyAuthContext,
       feedbackJsonl: healthyFeedbackJsonl,
-    registryTables: healthyRegistryTables,
+      registryTables: healthyRegistryTables,
       cliSyntax: {
         runHelp: () => {
           throw new Error("runner exploded");
