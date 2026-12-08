@@ -1,8 +1,9 @@
 /**
  * pi-multica-doctor — Multica workspace health diagnostics
  *
- * Walking skeleton: returns a static JSON contract. auth_context, cli_syntax
- * and feedback_jsonl are real probes; the other two are stubbed as pass.
+ * Walking skeleton: returns a static JSON contract. auth_context, cli_syntax,
+ * registry_tables and feedback_jsonl are real probes; stuck_runs is stubbed
+ * as pass.
  */
 
 import {
@@ -17,6 +18,10 @@ import {
   checkFeedbackJsonl,
   type FeedbackJsonlDeps,
 } from "./probes/feedback_jsonl.ts";
+import {
+  checkRegistryTables,
+  type RegistryTablesDeps,
+} from "./probes/registry_tables.ts";
 
 export const CHECK_NAMES = [
   "auth_context",
@@ -57,6 +62,7 @@ export type DoctorProbe = () => ProbeResult;
 export interface MulticaDoctorCheckOptions {
   authContext?: AuthContextDeps;
   cliSyntax?: CliSyntaxDeps;
+  registryTables?: RegistryTablesDeps;
   feedbackJsonl?: FeedbackJsonlDeps;
   /** Optional per-check overrides, primarily for testing failure boundaries. */
   probeOverrides?: Partial<Record<CheckName, DoctorProbe>>;
@@ -90,6 +96,9 @@ function buildProbeResults(options: MulticaDoctorCheckOptions = {}): ProbeResult
       }
       if (check === "cli_syntax") {
         return checkCliSyntax(options.cliSyntax);
+      }
+      if (check === "registry_tables") {
+        return checkRegistryTables(options.registryTables);
       }
       if (check === "feedback_jsonl") {
         return checkFeedbackJsonl(options.feedbackJsonl);

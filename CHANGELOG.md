@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.3.0] - 2026-12-08
+
+### Added
+
+- Implement the `registry_tables` probe (`src/probes/registry_tables.ts`): it reads the vault's `4_Project/Multica-Agent-Strategy/Registry/managed-projects.md` (under `OBSIDIAN_VAULT_ROOT` when set, otherwise the working directory) and validates the `## Projects` (8 columns) and `## Local Issue Import mapping` (5 columns) tables against the pinned header lines exported as `PROJECTS_HEADER` and `LOCAL_ISSUE_IMPORT_HEADER`. A missing or unreadable registry file, a missing section, a changed header, or a row whose cell count differs from its header is now a reported `fail` whose detail names the section and line, bounded to a short list plus "and N more", instead of the previous stubbed pass. The probe is read-only — it never writes or creates the registry file and never touches Multica. Dependencies are injected (`RegistryTablesDeps`), `probeOverrides` keeps working, and `stuck_runs` remains the only stubbed check. The README's feature list, check descriptions, JSON `results` example and Package contents table match the new behaviour.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

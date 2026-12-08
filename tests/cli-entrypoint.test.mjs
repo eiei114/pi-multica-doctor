@@ -3,6 +3,10 @@ import test from "node:test";
 
 import { runCli } from "../bin/multica-doctor-check.js";
 import { multicaDoctorCheck } from "../src/multica_doctor_check.ts";
+import {
+  LOCAL_ISSUE_IMPORT_HEADER,
+  PROJECTS_HEADER,
+} from "../src/probes/registry_tables.ts";
 
 test("CLI prints a JSON failure contract and exits non-zero if result building throws", () => {
   const output = [];
@@ -55,6 +59,24 @@ test("CLI JSON output reports which probes ran", () => {
         status: 0,
         stdout: "Usage: multica issue status <id> <status>\n",
       }),
+    },
+    registryTables: {
+      cwd: () => "/workspace",
+      readText: () =>
+        [
+          "## Projects",
+          "",
+          PROJECTS_HEADER,
+          "|---|---|---|---|---|---|---|---|",
+          "| pi-multica-doctor | prj_1 | Doctor | eiei114/pi-multica-doctor | active | high | ai | notes |",
+          "",
+          "## Local Issue Import mapping",
+          "",
+          LOCAL_ISSUE_IMPORT_HEADER,
+          "|---|---|---|---|---|",
+          "| pi-multica-doctor | 4_Project/OSS/pi-multica-doctor | issues | *.md | true |",
+          "",
+        ].join("\n"),
     },
     feedbackJsonl: {
       cwd: () => "/workspace",

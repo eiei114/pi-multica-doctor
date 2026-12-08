@@ -1,6 +1,6 @@
 {
   "name": "pi-multica-doctor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Multica workspace health, one command",
   "type": "module",
   "license": "MIT",

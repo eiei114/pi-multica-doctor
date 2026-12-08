@@ -11,6 +11,10 @@ import {
   checkAuthContext,
   DAEMON_TASK_CONTEXT_RELATIVE,
 } from "../src/probes/auth_context.ts";
+import {
+  LOCAL_ISSUE_IMPORT_HEADER,
+  PROJECTS_HEADER,
+} from "../src/probes/registry_tables.ts";
 
 const healthyAuthContext = {
   cwd: () => "/workspace",
@@ -25,6 +29,25 @@ const healthyCliSyntax = {
   }),
 };
 
+const healthyRegistryTables = {
+  cwd: () => "/workspace",
+  readText: () =>
+    [
+      "## Projects",
+      "",
+      PROJECTS_HEADER,
+      "|---|---|---|---|---|---|---|---|",
+      "| pi-multica-doctor | prj_1 | Doctor | eiei114/pi-multica-doctor | active | high | ai | notes |",
+      "",
+      "## Local Issue Import mapping",
+      "",
+      LOCAL_ISSUE_IMPORT_HEADER,
+      "|---|---|---|---|---|",
+      "| pi-multica-doctor | 4_Project/OSS/pi-multica-doctor | issues | *.md | true |",
+      "",
+    ].join("\n"),
+};
+
 const healthyFeedbackJsonl = {
   cwd: () => "/workspace",
   discoverJsonlFiles: () => [join("/workspace", "feedback-events", "2026-11.jsonl")],
@@ -34,6 +57,7 @@ const healthyFeedbackJsonl = {
 const healthyDeps = {
   authContext: healthyAuthContext,
   cliSyntax: healthyCliSyntax,
+  registryTables: healthyRegistryTables,
   feedbackJsonl: healthyFeedbackJsonl,
 };
 
@@ -74,12 +98,13 @@ test("stubbed probes say they are not implemented yet", () => {
     ({ check }) =>
       check !== "auth_context" &&
       check !== "cli_syntax" &&
+      check !== "registry_tables" &&
       check !== "feedback_jsonl",
   );
 
   assert.deepEqual(
     stubs.map(({ check }) => check),
-    ["registry_tables", "stuck_runs"],
+    ["stuck_runs"],
   );
   for (const stub of stubs) {
     assert.equal(stub.status, "pass");
@@ -95,6 +120,9 @@ test("real probes keep their own details in results", () => {
   const result = multicaDoctorCheck(healthyDeps);
   const auth = result.results.find(({ check }) => check === "auth_context");
   const cli = result.results.find(({ check }) => check === "cli_syntax");
+  const registry = result.results.find(
+    ({ check }) => check === "registry_tables",
+  );
   const feedback = result.results.find(
     ({ check }) => check === "feedback_jsonl",
   );
@@ -102,9 +130,11 @@ test("real probes keep their own details in results", () => {
   assert.match(auth?.detail ?? "", /daemon_task_context\.json: absent/);
   assert.match(auth?.detail ?? "", /MULTICA_TOKEN: present/);
   assert.match(cli?.detail ?? "", /multica issue status --help exited 0 and shows/);
+  assert.match(registry?.detail ?? "", /pinned headers and row widths/);
   assert.match(feedback?.detail ?? "", /valid JSON lines/);
   assert.doesNotMatch(auth?.detail ?? "", /not implemented yet/);
   assert.doesNotMatch(cli?.detail ?? "", /not implemented yet/);
+  assert.doesNotMatch(registry?.detail ?? "", /not implemented yet/);
   assert.doesNotMatch(feedback?.detail ?? "", /not implemented yet/);
 });
 
@@ -130,6 +160,7 @@ test("non-implemented probes remain stubbed as pass", () => {
     if (
       probe.check !== "auth_context" &&
       probe.check !== "cli_syntax" &&
+      probe.check !== "registry_tables" &&
       probe.check !== "feedback_jsonl"
     ) {
       assert.equal(probe.status, "pass");
@@ -265,6 +296,7 @@ test("multicaDoctorCheck includes auth_context failure in failures array", () =>
       getToken: () => undefined,
     },
     cliSyntax: healthyCliSyntax,
+    registryTables: healthyRegistryTables,
     feedbackJsonl: healthyFeedbackJsonl,
   });
 
@@ -277,6 +309,7 @@ test("multicaDoctorCheck includes feedback_jsonl failure in failures array", () 
   const result = multicaDoctorCheck({
     authContext: healthyAuthContext,
     cliSyntax: healthyCliSyntax,
+    registryTables: healthyRegistryTables,
     feedbackJsonl: {
       cwd: () => "/workspace",
       discoverJsonlFiles: () => [join("/workspace", "feedback-events", "2026-11.jsonl")],
@@ -294,6 +327,7 @@ test("multicaDoctorCheck still returns the full contract when a directory is mis
   const result = multicaDoctorCheck({
     authContext: healthyAuthContext,
     cliSyntax: healthyCliSyntax,
+    registryTables: healthyRegistryTables,
     feedbackJsonl: {
       cwd: () => "/workspace",
       discoverJsonlFiles: () => {
@@ -308,4 +342,60 @@ test("multicaDoctorCheck still returns the full contract when a directory is mis
   assert.equal(result.fail_count, 1);
   assert.equal(result.failures[0]?.check, "feedback_jsonl");
   assert.match(result.failures[0]?.detail ?? "", /directory missing/);
+});
+
+test("multicaDoctorCheck includes registry_tables failure in failures array", () => {
+  const result = multicaDoctorCheck({
+    ...healthyDeps,
+    registryTables: {
+      cwd: () => "/workspace",
+      readText: () => "## Projects\n\n| wrong | header |\n",
+    },
+  });
+
+  assert.equal(result.pass, false);
+  assert.equal(result.fail_count, 1);
+  assert.equal(result.failures[0]?.check, "registry_tables");
+  assert.match(result.failures[0]?.detail ?? "", /Projects: header at line 3/);
+});
+
+test("probeOverrides still wins for registry_tables without reading the registry", () => {
+  const results = getProbeResults({
+    ...healthyDeps,
+    registryTables: {
+      cwd: () => "/workspace",
+      readText: () => {
+        assert.fail("readText must not run when the probe is overridden");
+      },
+    },
+    probeOverrides: {
+      registry_tables: () => ({
+        check: "registry_tables",
+        status: "fail",
+        detail: "overridden",
+        hint: "override hint",
+      }),
+    },
+  });
+
+  const registry = results.find(({ check }) => check === "registry_tables");
+  assert.equal(registry?.status, "fail");
+  assert.equal(registry?.detail, "overridden");
+});
+
+test("a throwing registry_tables probe stays inside runProbe", () => {
+  const result = multicaDoctorCheck({
+    ...healthyDeps,
+    registryTables: {
+      cwd: () => "/workspace",
+      readText: () => {
+        throw "string failure";
+      },
+    },
+  });
+
+  assert.equal(result.pass, false);
+  assert.equal(result.fail_count, 1);
+  assert.equal(result.failures[0]?.check, "registry_tables");
+  assert.match(result.failures[0]?.detail ?? "", /string failure/);
 });

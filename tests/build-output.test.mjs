@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { FEEDBACK_EVENTS_RELATIVE } from "../src/probes/feedback_jsonl.ts";
+import {
+  LOCAL_ISSUE_IMPORT_HEADER,
+  MANAGED_PROJECTS_RELATIVE,
+  PROJECTS_HEADER,
+} from "../src/probes/registry_tables.ts";
 import { createMulticaCliShim, envWithPath } from "./multica-cli-shim.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -80,10 +85,30 @@ test("npm run build emits the runnable bin that package.json bin points at", () 
   const [binPath] = emitted;
 
   // The emitted entry runs under plain node (no TypeScript type stripping). An empty
-  // feedback-events directory, a token and a fake `multica` CLI on PATH make every
-  // probe pass.
+  // feedback-events directory, a well-formed registry file, a token and a fake
+  // `multica` CLI on PATH make every probe pass.
   const runDir = join(workDir, "run");
   mkdirSync(join(runDir, FEEDBACK_EVENTS_RELATIVE), { recursive: true });
+  const registryPath = join(runDir, MANAGED_PROJECTS_RELATIVE);
+  mkdirSync(dirname(registryPath), { recursive: true });
+  writeFileSync(
+    registryPath,
+    [
+      "## Projects",
+      "",
+      PROJECTS_HEADER,
+      "|---|---|---|---|---|---|---|---|",
+      "| build-output-smoke | prj_1 | Smoke | eiei114/pi-multica-doctor | active | high | ai | notes |",
+      "",
+      "## Local Issue Import mapping",
+      "",
+      LOCAL_ISSUE_IMPORT_HEADER,
+      "|---|---|---|---|---|",
+      "| build-output-smoke | 4_Project/OSS/pi-multica-doctor | issues | *.md | true |",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
   const baseEnv = { ...process.env };
   delete baseEnv.OBSIDIAN_VAULT_ROOT;
   const shimDir = createMulticaCliShim(join(workDir, "shim"));
