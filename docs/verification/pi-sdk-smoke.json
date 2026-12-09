@@ -4,7 +4,7 @@
   "sdk_versions": {
     "@earendil-works/pi-agent-core": "1.8.0",
     "@earendil-works/pi-ai": "1.8.0",
-    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@earendil-works/pi-coding-agent": "1.8.0",
     "@earendil-works/pi-tui": "1.7.0"
   },
   "platform": "win32",
@@ -108,7 +108,7 @@
             "cleanup_finished": true,
             "spawn_error": null,
             "input_error": null,
-            "stdout": "{\"type\":\"extension_ui_request\",\"id\":\"37ab17a3-e757-4991-82fb-f42099b6e613\",\"method\":\"notify\",\"message\":\"Multica workspace checks passed\",\"notifyType\":\"info\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
+            "stdout": "{\"type\":\"extension_ui_request\",\"id\":\"0cd72678-0ef1-45d7-8e60-14f93a424136\",\"method\":\"notify\",\"message\":\"Multica workspace checks passed\",\"notifyType\":\"info\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
             "stderr": "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  <repo>\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\providers.md\n  <repo>\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\models.md\n{\n  \"checks\": [\n    \"auth_context\",\n    \"cli_syntax\",\n    \"registry_tables\",\n    \"feedback_jsonl\",\n    \"stuck_runs\"\n  ],\n  \"pass\": true,\n  \"fail_count\": 0,\n  \"failures\": []\n}\n",
             "truncated": false
           }
@@ -159,7 +159,7 @@
             "cleanup_finished": true,
             "spawn_error": null,
             "input_error": null,
-            "stdout": "{\"type\":\"extension_ui_request\",\"id\":\"71fd245b-9931-4744-bbf7-05da2a6b92e5\",\"method\":\"notify\",\"message\":\"1 Multica workspace check(s) failed\",\"notifyType\":\"warning\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
+            "stdout": "{\"type\":\"extension_ui_request\",\"id\":\"cd6e9c32-6436-4e8b-8e2d-985894ee6461\",\"method\":\"notify\",\"message\":\"1 Multica workspace check(s) failed\",\"notifyType\":\"warning\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
             "stderr": "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  <repo>\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\providers.md\n  <repo>\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\models.md\n{\n  \"checks\": [\n    \"auth_context\",\n    \"cli_syntax\",\n    \"registry_tables\",\n    \"feedback_jsonl\",\n    \"stuck_runs\"\n  ],\n  \"pass\": false,\n  \"fail_count\": 1,\n  \"failures\": [\n    {\n      \"check\": \"auth_context\",\n      \"status\": \"fail\",\n      \"detail\": \"MULTICA_TOKEN: absent\",\n      \"hint\": \"Set MULTICA_TOKEN environment variable\"\n    }\n  ]\n}\n",
             "truncated": false
           }
@@ -222,7 +222,7 @@
             "cleanup_finished": true,
             "spawn_error": null,
             "input_error": null,
-            "stdout": "{\"type\":\"extension_ui_request\",\"id\":\"cb85fba5-0d03-4898-bf6d-e2a283ee6332\",\"method\":\"notify\",\"message\":\"Multica workspace checks passed\",\"notifyType\":\"info\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
+            "stdout": "{\"type\":\"extension_ui_request\",\"id\":\"49b6a6b9-6311-47cd-9946-9a6d50ecb058\",\"method\":\"notify\",\"message\":\"Multica workspace checks passed\",\"notifyType\":\"info\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
             "stderr": "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  <repo>\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\providers.md\n  <repo>\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\models.md\n{\n  \"checks\": [\n    \"auth_context\",\n    \"cli_syntax\",\n    \"registry_tables\",\n    \"feedback_jsonl\",\n    \"stuck_runs\"\n  ],\n  \"pass\": true,\n  \"fail_count\": 0,\n  \"failures\": []\n}\n",
             "truncated": false
           },
@@ -252,7 +252,7 @@
             "cleanup_finished": true,
             "spawn_error": null,
             "input_error": null,
-            "stdout": "{\"type\":\"extension_ui_request\",\"id\":\"9d476a06-84b5-4be3-bda0-9e677a506fe6\",\"method\":\"notify\",\"message\":\"Multica workspace checks passed\",\"notifyType\":\"info\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
+            "stdout": "{\"type\":\"extension_ui_request\",\"id\":\"ee2d9063-11bd-4fc2-a32e-334a41b9f1b5\",\"method\":\"notify\",\"message\":\"Multica workspace checks passed\",\"notifyType\":\"info\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
             "stderr": "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  <repo>\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\providers.md\n  <repo>\\node_modules\\@earendil-works\\pi-coding-agent\\docs\\models.md\n{\n  \"checks\": [\n    \"auth_context\",\n    \"cli_syntax\",\n    \"registry_tables\",\n    \"feedback_jsonl\",\n    \"stuck_runs\"\n  ],\n  \"pass\": true,\n  \"fail_count\": 0,\n  \"failures\": []\n}\n",
             "truncated": false
           }
@@ -268,7 +268,7 @@
         {
           "id": "native_shell_boundary",
           "expected": "The native host shell launches the locally pinned Pi CLI and prints exactly its installed SDK version",
-          "observed": "{\"exit_code\":0,\"timed_out\":false,\"stdout\":\"1.7.0\",\"stderr\":\"\",\"expectedVersion\":\"1.7.0\"}",
+          "observed": "{\"exit_code\":0,\"timed_out\":false,\"stdout\":\"1.8.0\",\"stderr\":\"\",\"expectedVersion\":\"1.8.0\"}",
           "passed": true
         }
       ],
@@ -293,7 +293,7 @@
             "cleanup_finished": true,
             "spawn_error": null,
             "input_error": null,
-            "stdout": "1.7.0\n",
+            "stdout": "1.8.0\n",
             "stderr": "",
             "truncated": false
           }
