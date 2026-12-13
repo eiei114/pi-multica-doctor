@@ -3,17 +3,24 @@ import { join } from "node:path";
 
 import { EXPECTED_HELP_TOKENS } from "../src/probes/cli_syntax.ts";
 
+/** An empty JSON issue list, so the stuck_runs probe finds nothing stuck. */
+const ISSUE_LIST_JSON = JSON.stringify({ issues: [] });
+
 /**
  * Create a fake `multica` CLI in `dir` whose `--help` output contains every
- * expected token, so end-to-end runs of the doctor find the real cli_syntax
- * surface without installing Multica. Prepend `dir` to PATH for passing runs.
+ * expected token and whose `issue list --output json` prints an empty JSON issue
+ * list, so end-to-end runs of the doctor find the real cli_syntax and stuck_runs
+ * surfaces without installing Multica. Prepend `dir` to PATH for passing runs.
  */
 export function createMulticaCliShim(dir) {
   mkdirSync(dir, { recursive: true });
   const helpText = `Usage: multica ${EXPECTED_HELP_TOKENS.join(" ")}\n`;
   writeFileSync(
     join(dir, "multica.js"),
-    `process.stdout.write(${JSON.stringify(helpText)});\n`,
+    `const args = process.argv.slice(2);
+const issueList = args[0] === "issue" && args[1] === "list";
+process.stdout.write(issueList ? ${JSON.stringify(ISSUE_LIST_JSON)} : ${JSON.stringify(helpText)});
+`,
   );
   if (process.platform === "win32") {
     // The probe runs `multica` through a shell on Windows, which resolves .cmd.

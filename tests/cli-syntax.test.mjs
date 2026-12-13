@@ -60,6 +60,10 @@ const healthyFeedbackJsonl = {
   readText: () => "",
 };
 
+const healthyStuckRuns = {
+  runMultica: () => JSON.stringify({ issues: [] }),
+};
+
 test("the probe contract is a fixed local --help invocation with exact tokens", () => {
   assert.equal(CLI_HELP_COMMAND, "multica");
   assert.deepEqual([...CLI_HELP_ARGS], ["issue", "status", "--help"]);
@@ -216,6 +220,7 @@ test("multicaDoctorCheck runs the cli_syntax probe exactly once per run", () => 
     authContext: healthyAuthContext,
     feedbackJsonl: healthyFeedbackJsonl,
     registryTables: healthyRegistryTables,
+    stuckRuns: healthyStuckRuns,
     cliSyntax: {
       runHelp: () => {
         calls += 1;
@@ -236,6 +241,7 @@ test("a cli_syntax failure lands in failures with detail and hint", () => {
     authContext: healthyAuthContext,
     feedbackJsonl: healthyFeedbackJsonl,
     registryTables: healthyRegistryTables,
+    stuckRuns: healthyStuckRuns,
     cliSyntax: {
       runHelp: () => ({ status: null, stdout: "", errorCode: "ENOENT" }),
     },
@@ -254,6 +260,7 @@ test("probeOverrides still wins for cli_syntax without running the probe", () =>
     authContext: healthyAuthContext,
     feedbackJsonl: healthyFeedbackJsonl,
     registryTables: healthyRegistryTables,
+    stuckRuns: healthyStuckRuns,
     cliSyntax: {
       runHelp: () => {
         calls += 1;
@@ -283,6 +290,7 @@ test("a throwing cli_syntax runner inside multicaDoctorCheck never escapes", () 
       authContext: healthyAuthContext,
       feedbackJsonl: healthyFeedbackJsonl,
       registryTables: healthyRegistryTables,
+      stuckRuns: healthyStuckRuns,
       cliSyntax: {
         runHelp: () => {
           throw new Error("runner exploded");
