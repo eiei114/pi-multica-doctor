@@ -50,26 +50,52 @@ function splitRow(line: string): string[] {
 const sameCells = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((cell, index) => cell === b[index]);
 
+/** True for a Markdown header delimiter row such as `|---|:--:|`. */
+const isDelimiterRow = (cells: readonly string[]): boolean =>
+  cells.length > 0 && cells.every((cell) => /^:?-+:?$/.test(cell));
+
 interface TableProblem {
   section: string;
   message: string;
 }
 
+interface TableRow {
+  line: number;
+  cells: string[];
+}
+
+interface ParsedTable {
+  problems: TableProblem[];
+  /** False when the section, its table or its pinned header is missing, so its cells carry no meaning. */
+  usable: boolean;
+  /** Data rows below the header, including the delimiter row and rows with the wrong cell count. */
+  rows: TableRow[];
+  width: number;
+}
+
 /**
- * Validate one `## <section>` table: the first table line must match the pinned
- * header, and every later table line must have the header's cell count.
+ * Parse and validate one `## <section>` table: the first table line must match
+ * the pinned header, and every later table line must have the header's cell
+ * count.
  */
-function validateTable(
+function parseTable(
   lines: readonly string[],
   table: (typeof TABLES)[number],
-): TableProblem[] {
+): ParsedTable {
+  const unusable = (problems: TableProblem[]): ParsedTable => ({
+    problems,
+    usable: false,
+    rows: [],
+    width: 0,
+  });
+
   const heading = `## ${table.section}`;
   const start = lines.findIndex((line) => line.trim() === heading);
   if (start === -1) {
-    return [{ section: table.section, message: "section not found" }];
+    return unusable([{ section: table.section, message: "section not found" }]);
   }
 
-  const tableLines: { line: number; cells: string[] }[] = [];
+  const tableLines: TableRow[] = [];
   for (let i = start + 1; i < lines.length; i++) {
     const trimmed = lines[i].trim();
     if (/^#{1,2} /.test(trimmed)) break;
@@ -78,28 +104,67 @@ function validateTable(
     }
   }
   if (tableLines.length === 0) {
-    return [{ section: table.section, message: "no table found in section" }];
+    return unusable([
+      { section: table.section, message: "no table found in section" },
+    ]);
   }
 
   const expected = splitRow(table.header);
   const headerRow = tableLines[0];
   if (!sameCells(headerRow.cells, expected)) {
-    return [
+    return unusable([
       {
         section: table.section,
         message: `header at line ${headerRow.line} does not match the pinned columns`,
       },
-    ];
+    ]);
   }
 
+  const rows = tableLines.slice(1);
   const problems: TableProblem[] = [];
-  for (const row of tableLines.slice(1)) {
+  for (const row of rows) {
     if (row.cells.length !== expected.length) {
       problems.push({
         section: table.section,
         message: `line ${row.line} has ${row.cells.length} cell(s), expected ${expected.length}`,
       });
     }
+  }
+  return { problems, usable: true, rows, width: expected.length };
+}
+
+/**
+ * Report every `Local Issue Import mapping` key that is not a `project_key` of
+ * a syntactically valid `## Projects` row: the seeder keys on that column, so
+ * an unknown key can never resolve a `multica_project_id`. One key is reported
+ * once, and only the key is named — never the registry's other cells.
+ */
+function unknownMappingKeyProblems(
+  projects: ParsedTable,
+  mapping: ParsedTable,
+): TableProblem[] {
+  if (!projects.usable || !mapping.usable) return [];
+
+  const knownKeys = new Set(
+    projects.rows
+      .filter(
+        (row) =>
+          row.cells.length === projects.width && !isDelimiterRow(row.cells),
+      )
+      .map((row) => row.cells[0]),
+  );
+
+  const problems: TableProblem[] = [];
+  const reported = new Set<string>();
+  for (const row of mapping.rows) {
+    if (isDelimiterRow(row.cells)) continue;
+    const key = row.cells[0];
+    if (knownKeys.has(key) || reported.has(key)) continue;
+    reported.add(key);
+    problems.push({
+      section: "Local Issue Import mapping",
+      message: `line ${row.line}: project_key "${key}" is not in the Projects table`,
+    });
   }
   return problems;
 }
@@ -110,9 +175,10 @@ function validateTable(
  * is never written, created or repaired, and Multica is never touched.
  *
  * Every failure stays a check-level result: a missing or unreadable registry
- * file, a missing section, a changed header, or rows whose cell count differs
- * from the header is reported as `fail`. The detail names the section and line
- * of each problem, bounded to a short list plus "and N more".
+ * file, a missing section, a changed header, rows whose cell count differs from
+ * the header, or a mapping key that is not a Projects `project_key` is reported
+ * as `fail`. The detail names the section and line of each problem, bounded to
+ * a short list plus "and N more".
  */
 export function checkRegistryTables(
   deps: RegistryTablesDeps = defaultDeps(),
@@ -134,14 +200,19 @@ export function checkRegistryTables(
   }
 
   const lines = content.split(/\r?\n/);
-  const problems = TABLES.flatMap((table) => validateTable(lines, table));
+  const [projects, mapping] = TABLES.map((table) => parseTable(lines, table));
+  const problems = [
+    ...projects.problems,
+    ...mapping.problems,
+    ...unknownMappingKeyProblems(projects, mapping),
+  ];
 
   if (problems.length === 0) {
     return {
       check: "registry_tables",
       status: "pass",
       detail:
-        "Projects and Local Issue Import mapping tables match their pinned headers and row widths",
+        "Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects",
     };
   }
 
@@ -156,6 +227,6 @@ export function checkRegistryTables(
     check: "registry_tables",
     status: "fail",
     detail: `${problems.length} registry table problem(s): ${entries.join("; ")}`,
-    hint: `Fix ${MANAGED_PROJECTS_RELATIVE} so each table matches its pinned header and every row has the header's cell count`,
+    hint: `Fix ${MANAGED_PROJECTS_RELATIVE} so each table matches its pinned header, every row has the header's cell count, and every Local Issue Import mapping key exists in the Projects table`,
   };
 }

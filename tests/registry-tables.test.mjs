@@ -105,7 +105,7 @@ test("registry_tables passes when both tables match their pinned shapes", () => 
   assert.equal(result.status, "pass");
   assert.equal(
     result.detail,
-    "Projects and Local Issue Import mapping tables match their pinned headers and row widths",
+    "Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects",
   );
   assert.equal(result.hint, undefined);
 });
@@ -183,6 +183,71 @@ test("registry_tables fails when a section is missing", () => {
   );
 });
 
+test("registry_tables fails on a mapping key that is not in the Projects table", () => {
+  const unknownRow =
+    "| pi-not-registered | 4_Project/OSS/pi-not-registered | issues | *.md | true |";
+  const content = registryContent({ mappingRows: [MAPPING_ROW, unknownRow] });
+
+  const result = checkRegistryTables(depsFor(content));
+
+  assert.equal(result.status, "fail");
+  assert.equal(
+    result.detail,
+    `1 registry table problem(s): Local Issue Import mapping: line ${lineNumber(content, unknownRow)}: project_key "pi-not-registered" is not in the Projects table`,
+  );
+  assert.match(result.hint ?? "", /managed-projects\.md/);
+  // Only the key is named: the mapping row's other cells stay out of the report.
+  assert.ok(
+    !(result.detail ?? "").includes("4_Project/OSS/pi-not-registered"),
+  );
+});
+
+test("registry_tables reports one unknown mapping key once", () => {
+  const unknownRow = "| pi-duplicate | 4_Project/OSS/pi-duplicate | issues | *.md | true |";
+  const content = registryContent({ mappingRows: [unknownRow, unknownRow] });
+
+  const result = checkRegistryTables(depsFor(content));
+
+  assert.equal(result.status, "fail");
+  assert.equal(
+    result.detail,
+    `1 registry table problem(s): Local Issue Import mapping: line ${lineNumber(content, unknownRow)}: project_key "pi-duplicate" is not in the Projects table`,
+  );
+});
+
+test("registry_tables passes on an empty notes cell and empty optional mapping columns", () => {
+  const content = registryContent({
+    projectsRows: [PROJECT_ROW.replace("| notes |", "|  |")],
+    mappingRows: [
+      MAPPING_ROW.replace(
+        "| 4_Project/OSS/pi-multica-doctor | issues | *.md | true |",
+        "|  |  |  |  |",
+      ),
+    ],
+  });
+
+  const result = checkRegistryTables(depsFor(content));
+
+  assert.equal(result.status, "pass");
+});
+
+test("registry_tables reports unknown mapping keys after the row-width problems", () => {
+  const shortRow = "| pi-multica-doctor | prj_1 | Doctor |";
+  const unknownRow = "| pi-unknown | 4_Project/OSS/pi-unknown | issues | *.md | true |";
+  const content = registryContent({
+    projectsRows: [PROJECT_ROW, shortRow],
+    mappingRows: [unknownRow],
+  });
+
+  const result = checkRegistryTables(depsFor(content));
+
+  assert.equal(result.status, "fail");
+  assert.equal(
+    result.detail,
+    `2 registry table problem(s): Projects: line ${lineNumber(content, shortRow)} has 3 cell(s), expected 8; Local Issue Import mapping: line ${lineNumber(content, unknownRow)}: project_key "pi-unknown" is not in the Projects table`,
+  );
+});
+
 test("registry_tables counts escaped pipes as part of a cell, not a separator", () => {
   const rowWithEscapedPipe = PROJECT_ROW.replace("notes", "a \\| b");
   const result = checkRegistryTables(
@@ -199,7 +264,8 @@ test("registry_tables failure detail is bounded when many rows are broken", () =
     () => brokenRow,
   );
   const result = checkRegistryTables(
-    depsFor(registryContent({ projectsRows: rows })),
+    // No mapping rows, so the broken Projects rows are the only problems.
+    depsFor(registryContent({ projectsRows: rows, mappingRows: [] })),
   );
 
   assert.equal(result.status, "fail");
@@ -211,6 +277,27 @@ test("registry_tables failure detail is bounded when many rows are broken", () =
   const entries = (result.detail ?? "")
     .split("; ")
     .filter((part) => /Projects: line \d+/.test(part));
+  assert.equal(entries.length, MAX_REPORTED_LOCATIONS);
+});
+
+test("registry_tables failure detail is bounded when many mapping keys are unknown", () => {
+  const mappingRows = Array.from(
+    { length: MAX_REPORTED_LOCATIONS + 3 },
+    (_, index) => `| pi-unknown-${index} | 4_Project/OSS/pi-unknown-${index} | issues | *.md | true |`,
+  );
+  const result = checkRegistryTables(
+    depsFor(registryContent({ mappingRows })),
+  );
+
+  assert.equal(result.status, "fail");
+  assert.match(
+    result.detail ?? "",
+    new RegExp(`^${mappingRows.length} registry table problem\\(s\\): `),
+  );
+  assert.match(result.detail ?? "", /and 3 more/);
+  const entries = (result.detail ?? "")
+    .split("; ")
+    .filter((part) => /is not in the Projects table/.test(part));
   assert.equal(entries.length, MAX_REPORTED_LOCATIONS);
 });
 

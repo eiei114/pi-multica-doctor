@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.5.0] - 2026-12-13
+
+### Added
+
+- `registry_tables` now validates the `Local Issue Import mapping` keys against the `Projects` table (`src/probes/registry_tables.ts`): the first cell (`project_key`) of every valid mapping row must be the `project_key` of a syntactically valid `## Projects` row, because the Local Issue Import Seeder keys on that column to resolve a `multica_project_id`. An unknown key is a reported `fail` whose entry reads `Local Issue Import mapping: line <n>: project_key "<key>" is not in the Projects table`, deduplicated so one key is reported once, listed after the existing section/header/cell-count problems and still bounded by `MAX_REPORTED_LOCATIONS` plus "and N more". Only the key is named, never the registry's other cells; a `## Projects` row with an empty notes cell and a mapping row with empty optional columns still pass, and no unknown key is reported while a table's own section or header is broken, so the new rule adds no misleading noise. The passing `detail` now reads "Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects", and the failure `hint` names the new rule. The probe stays read-only — it never writes, creates or repairs the registry file, and a read failure is never turned into a pass. The README's `registry_tables` feature bullet, JSON `checks` example and check description match the new behaviour, and `tests/registry-tables.test.mjs` covers the unknown key, its deduplication, the empty optional cells, the problem order and the bounded detail.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
