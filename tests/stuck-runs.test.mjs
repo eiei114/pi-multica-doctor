@@ -362,7 +362,8 @@ test("the default runner reads the issue list from the CLI on PATH", () => {
   const savedPathAlt = process.env.Path;
   const basePath = savedPath ?? savedPathAlt ?? "";
   process.env.PATH = `${shimDir}${delimiter}${basePath}`;
-  delete process.env.Path;
+  // NOTE: do not `delete process.env.Path` here — on Windows PATH and Path are
+  // the same case-insensitive key, so deleting Path would clear PATH too.
   try {
     const result = checkStuckRuns();
     assert.equal(result.status, "pass");
