@@ -83,6 +83,9 @@ test("CLI JSON output reports which probes ran", () => {
       discoverJsonlFiles: () => [],
       readText: () => "",
     },
+    stuckRuns: {
+      runMultica: () => JSON.stringify({ issues: [] }),
+    },
   });
 
   runCli(

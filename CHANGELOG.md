@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.4.0] - 2026-12-13
+
+### Added
+
+- Implement the `stuck_runs` probe (`src/probes/stuck_runs.ts`), so every advertised check now really runs and the report can fail on stuck runs: it executes one local, read-only `multica issue list --status in_progress --limit 100 --output json` with a 15-second timeout, parses the JSON envelope, and reports the `in_progress` issues whose `updated_at` is older than `STUCK_AGE_MS` (24 hours) with both `pull_request` and `pull_request_url` absent or empty. Nothing stuck passes with the detail "No in_progress issue older than 24h without a linked PR"; otherwise the check fails with a detail listing at most `MAX_REPORTED_ISSUES` (10) identifiers plus "and N more" and a hint naming them, so the operator can update or cancel each stuck issue or link its pull request. Malformed entries are skipped instead of crashing the probe, while a missing `multica` CLI, a spawn error, a timeout, a non-zero exit, invalid JSON or an unexpected envelope is a reported `fail` with an actionable hint instead of the previous stubbed pass. Issue bodies and environment values are never printed, and the probe never mutates Multica state — no `issue status`, `issue update` or `issue comment` call. The command runner is injected (`StuckRunsDeps`), `probeOverrides` keeps working, and no dependency is added. The README's "What this is" sentence, feature list, check descriptions, JSON `results` example, Package contents table and Security notes match the new behaviour, the fake `multica` CLI used by the end-to-end tests now answers the list query, and `tests/stuck-runs.test.mjs` covers the pass and fail branches with injected deps.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added

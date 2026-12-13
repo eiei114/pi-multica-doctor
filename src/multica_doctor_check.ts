@@ -1,9 +1,8 @@
 /**
  * pi-multica-doctor — Multica workspace health diagnostics
  *
- * Walking skeleton: returns a static JSON contract. auth_context, cli_syntax,
- * registry_tables and feedback_jsonl are real probes; stuck_runs is stubbed
- * as pass.
+ * Every advertised check is a real probe: auth_context, cli_syntax,
+ * registry_tables, feedback_jsonl and stuck_runs all run and can fail.
  */
 
 import {
@@ -22,6 +21,10 @@ import {
   checkRegistryTables,
   type RegistryTablesDeps,
 } from "./probes/registry_tables.ts";
+import {
+  checkStuckRuns,
+  type StuckRunsDeps,
+} from "./probes/stuck_runs.ts";
 
 export const CHECK_NAMES = [
   "auth_context",
@@ -53,7 +56,7 @@ export interface MulticaDoctorResult {
   pass: boolean;
   fail_count: number;
   failures: CheckFailure[];
-  /** Every probe result in `CHECK_NAMES` order, including passes and stubs. */
+  /** Every probe result in `CHECK_NAMES` order, including passes. */
   results: ProbeResult[];
 }
 
@@ -64,6 +67,7 @@ export interface MulticaDoctorCheckOptions {
   cliSyntax?: CliSyntaxDeps;
   registryTables?: RegistryTablesDeps;
   feedbackJsonl?: FeedbackJsonlDeps;
+  stuckRuns?: StuckRunsDeps;
   /** Optional per-check overrides, primarily for testing failure boundaries. */
   probeOverrides?: Partial<Record<CheckName, DoctorProbe>>;
 }
@@ -103,11 +107,7 @@ function buildProbeResults(options: MulticaDoctorCheckOptions = {}): ProbeResult
       if (check === "feedback_jsonl") {
         return checkFeedbackJsonl(options.feedbackJsonl);
       }
-      return {
-        check,
-        status: "pass",
-        detail: `${check} probe is not implemented yet; it reports pass without checking`,
-      } as const;
+      return checkStuckRuns(options.stuckRuns);
     }),
   );
 }

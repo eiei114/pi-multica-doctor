@@ -54,11 +54,16 @@ const healthyFeedbackJsonl = {
   readText: () => '{"id":1}\n{"id":2}\n',
 };
 
+const healthyStuckRuns = {
+  runMultica: () => JSON.stringify({ issues: [] }),
+};
+
 const healthyDeps = {
   authContext: healthyAuthContext,
   cliSyntax: healthyCliSyntax,
   registryTables: healthyRegistryTables,
   feedbackJsonl: healthyFeedbackJsonl,
+  stuckRuns: healthyStuckRuns,
 };
 
 test("multicaDoctorCheck returns the expected JSON contract shape", () => {
@@ -92,27 +97,17 @@ test("multicaDoctorCheck exposes one result per check in CHECK_NAMES order", () 
   }
 });
 
-test("stubbed probes say they are not implemented yet", () => {
+test("no probe reports itself as unimplemented", () => {
   const result = multicaDoctorCheck(healthyDeps);
-  const stubs = result.results.filter(
-    ({ check }) =>
-      check !== "auth_context" &&
-      check !== "cli_syntax" &&
-      check !== "registry_tables" &&
-      check !== "feedback_jsonl",
-  );
 
   assert.deepEqual(
-    stubs.map(({ check }) => check),
-    ["stuck_runs"],
+    result.results.map(({ check }) => check),
+    [...CHECK_NAMES],
   );
-  for (const stub of stubs) {
-    assert.equal(stub.status, "pass");
-    assert.equal(
-      stub.detail,
-      `${stub.check} probe is not implemented yet; it reports pass without checking`,
-    );
-    assert.equal(stub.hint, undefined);
+  for (const probe of result.results) {
+    assert.equal(probe.status, "pass");
+    assert.doesNotMatch(probe.detail ?? "", /not implemented yet/);
+    assert.doesNotMatch(probe.detail ?? "", /without checking/);
   }
 });
 
@@ -126,16 +121,22 @@ test("real probes keep their own details in results", () => {
   const feedback = result.results.find(
     ({ check }) => check === "feedback_jsonl",
   );
+  const stuck = result.results.find(({ check }) => check === "stuck_runs");
 
   assert.match(auth?.detail ?? "", /daemon_task_context\.json: absent/);
   assert.match(auth?.detail ?? "", /MULTICA_TOKEN: present/);
   assert.match(cli?.detail ?? "", /multica issue status --help exited 0 and shows/);
   assert.match(registry?.detail ?? "", /pinned headers and row widths/);
   assert.match(feedback?.detail ?? "", /valid JSON lines/);
+  assert.equal(
+    stuck?.detail,
+    "No in_progress issue older than 24h without a linked PR",
+  );
   assert.doesNotMatch(auth?.detail ?? "", /not implemented yet/);
   assert.doesNotMatch(cli?.detail ?? "", /not implemented yet/);
   assert.doesNotMatch(registry?.detail ?? "", /not implemented yet/);
   assert.doesNotMatch(feedback?.detail ?? "", /not implemented yet/);
+  assert.doesNotMatch(stuck?.detail ?? "", /not implemented yet/);
 });
 
 test("multicaDoctorCheck lists all five probes", () => {
@@ -151,21 +152,15 @@ test("multicaDoctorCheck lists all five probes", () => {
   ]);
 });
 
-test("non-implemented probes remain stubbed as pass", () => {
+test("every check is a real probe in getProbeResults", () => {
   const results = getProbeResults(healthyDeps);
 
   assert.equal(results.length, 5);
   for (const probe of results) {
     assert.ok(CHECK_NAMES.includes(probe.check));
-    if (
-      probe.check !== "auth_context" &&
-      probe.check !== "cli_syntax" &&
-      probe.check !== "registry_tables" &&
-      probe.check !== "feedback_jsonl"
-    ) {
-      assert.equal(probe.status, "pass");
-      assert.match(probe.detail ?? "", /not implemented yet/);
-    }
+    assert.equal(probe.status, "pass");
+    assert.ok((probe.detail ?? "").length > 0, `${probe.check} reports a detail`);
+    assert.doesNotMatch(probe.detail ?? "", /not implemented yet/);
   }
 });
 
@@ -298,6 +293,7 @@ test("multicaDoctorCheck includes auth_context failure in failures array", () =>
     cliSyntax: healthyCliSyntax,
     registryTables: healthyRegistryTables,
     feedbackJsonl: healthyFeedbackJsonl,
+    stuckRuns: healthyStuckRuns,
   });
 
   assert.equal(result.pass, false);
@@ -315,6 +311,7 @@ test("multicaDoctorCheck includes feedback_jsonl failure in failures array", () 
       discoverJsonlFiles: () => [join("/workspace", "feedback-events", "2026-11.jsonl")],
       readText: () => '{"ok":true}\nbroken-line\n',
     },
+    stuckRuns: healthyStuckRuns,
   });
 
   assert.equal(result.pass, false);
@@ -335,6 +332,7 @@ test("multicaDoctorCheck still returns the full contract when a directory is mis
       },
       readText: () => "",
     },
+    stuckRuns: healthyStuckRuns,
   });
 
   assert.deepEqual(result.checks, [...CHECK_NAMES]);
