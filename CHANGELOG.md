@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.8] - 2026-12-22
+
+### Changed
+
+- Dependabot: chore(deps-dev): bump @earendil-works/pi-tui from 1.8.0 to 1.9.1 (#95).
+
 ## 0.1.7 - 2026-11-07
 
 - pin the development SDK to Pi 1.5.0 and verify extension behavior against the actual runtime
