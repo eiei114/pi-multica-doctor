@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const releaseWorkflow = await readFile(
-  new URL("../.github/workflows/auto-release.yml", import.meta.url),
-  "utf8",
-);
-const publishWorkflow = await readFile(
-  new URL("../.github/workflows/publish.yml", import.meta.url),
-  "utf8",
-);
+// Windows checkouts can carry CRLF; the edits below are written with LF.
+async function readWorkflow(name) {
+  const text = await readFile(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8");
+  return text.replaceAll("\r\n", "\n");
+}
+
+const releaseWorkflow = await readWorkflow("auto-release.yml");
+const publishWorkflow = await readWorkflow("publish.yml");
 
 function triggersOf(workflow) {
   const beforePermissions = workflow.split(/\r?\npermissions:/)[0];
