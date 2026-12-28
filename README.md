@@ -166,6 +166,8 @@ pi -e .
 
 `npm run ci` runs `npm run check`: `tsc --noEmit`, `node --test tests/*.test.mjs`, and `npm pack --dry-run`. Run `npm pack --dry-run` yourself whenever you add, remove, or rename a shipped file. CI runs the same command on Ubuntu, Windows, and macOS. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+`npm run smoke:pi` drives the actual pinned Pi CLI over RPC against isolated fixtures for all five probes and writes `.tmp/pi-sdk-smoke.json`; pass `--update-curated-report` to refresh the committed evidence under `docs/verification/`. It runs locally after extension or Pi SDK changes and is kept separate from `npm run ci` until it has been exercised on every CI runner.
+
 `npm run build` emits the compiled CLI to `dist/` (`tsc -p tsconfig.build.json`), the output both installed bins run; `prepack` runs the same build before `npm pack`. `npm run typecheck` is the `--noEmit` gate. `dist/` is git-ignored build output, never committed.
 
 ## Release
@@ -175,7 +177,7 @@ Publishing uses npm Trusted Publishing by GitHub OIDC (`id-token: write` in [`.g
 Pushes and merges to `main` run CI only. A release is prepared in a pull request and then started explicitly:
 
 1. The `version` bump in `package.json` and the matching `CHANGELOG.md` entry ride in the same pull request. The workflows read the version from `package.json` on `main`.
-2. After that pull request merges, an owner dispatches [`.github/workflows/auto-release.yml`](https://github.com/eiei114/pi-multica-doctor/blob/main/.github/workflows/auto-release.yml) on `main` with `release_authorized` set to `true`. It skips when the version matches the last `v*` tag or the tag already exists; otherwise it creates and pushes `v<version>`, opens the GitHub release, and triggers `publish.yml` for that tag.
+2. After that pull request merges, an owner dispatches [`.github/workflows/auto-release.yml`](https://github.com/eiei114/pi-multica-doctor/blob/main/.github/workflows/auto-release.yml) on `main` with `release_authorized` set to `true`. It refuses a `package.json` version that is not a stable SemVer (`X.Y.Z`, no leading zeros), skips when the version matches the last `v*` tag or the tag already exists, and otherwise creates and pushes `v<version>`, opens the GitHub release, and triggers `publish.yml` for that tag.
 3. `publish.yml` checks out the ref, runs `npm ci` and `npm run ci`, skips a version that npm already has, and runs `npm publish --access public`.
 
 `publish.yml` also runs on a `v*.*.*` tag push, on a published GitHub release, on a manual dispatch with an optional `ref`, and when the workflow file itself changes on `main`. Ordinary maintenance verification must not publish: do not tag or dispatch these workflows unless a release is authorized.
@@ -187,7 +189,7 @@ Pushes and merges to `main` run CI only. A release is prepared in a pull request
 - [`SECURITY.md`](SECURITY.md) — supported versions and vulnerability reporting
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — community expectations
 
-This README is the entry point on both GitHub and npm; the package keeps no separate `docs/` directory.
+This README is the entry point on both GitHub and npm; the package ships no separate `docs/` directory. Repository-only `npm run smoke:pi` evidence lives under `docs/verification/` and is not packed.
 
 ## Security
 

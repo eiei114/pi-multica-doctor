@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.5.2] - 2026-12-29
+
+### Added
+
+- Add the Pi SDK smoke harness (`scripts/pi-sdk-smoke.mjs`, `scripts/pi-sdk-smoke-contract.mjs`, `npm run smoke:pi`) and its contract and package peer-compatibility tests. It drives the actual pinned Pi CLI 1.10.0 over RPC against isolated fixtures: a fake `multica` CLI, a valid registry file, a feedback-events directory and a known `MULTICA_TOKEN` presence/absence, so all five probes are exercised on load, happy, error, reload and host-shell paths. The generated evidence lives in `docs/verification/pi-sdk-smoke.json`; the harness stays a standalone local check rather than part of `npm run ci` until it has been confirmed on every CI runner.
+- Add `tests/release-trigger-contract.test.mjs` for `main`'s manual, `release_authorized`-gated release flow and publish boundary, and validate in `.github/workflows/auto-release.yml` that the `package.json` version is a stable SemVer without leading zeros before creating a tag or release.
+
+### Fixed
+
+- Return a copy of `Text.render()` output from the `multica_doctor_check` tool's `renderCall` and `renderResult` components (`extensions/index.ts`), so a host that mutates the returned lines cannot corrupt pi-tui's cached array; add `tests/tool-renderer.test.mjs`.
+
 ## [0.5.1] - 2026-12-29
 
 ### Changed
