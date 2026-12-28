@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 This project follows semantic versioning.
 
+## [0.5.1] - 2026-12-29
+
+### Changed
+
+- Update the Pi SDK development dependencies to 1.10.0 (`@earendil-works/pi-agent-core`, `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent` and `@earendil-works/pi-tui`) and `@types/node` to 26.6.12, so every Pi SDK package the repository develops against is on 1.10.0. `typebox` stays pinned to 1.3.27 (the exact version `@earendil-works/pi-coding-agent` 1.10.0 requires) and `typescript` stays at 6.0.3. No shipped probe, CLI or report behaviour changes.
+- Set `target-branch: main` on both entries in `.github/dependabot.yml` so Dependabot opens future updates against `main`, the release branch, instead of the old default branch.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added
