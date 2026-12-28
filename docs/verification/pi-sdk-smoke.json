@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "verification_contract": "pi-sdk-behavior-v2",
+  "sdk_versions": {
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@earendil-works/pi-tui": "1.10.0"
+  },
+  "platform": "darwin",
+  "model_inference": "none; deterministic MULTICA_TOKEN presence/absence fixtures sent to the actual extension command",
+  "host_boundary": "The actual pinned Pi CLI loads and runs the extension; only Pi's RPC transport is driven with deterministic offline inputs. Provider/model inference, SDK modules, extension lifecycle and feature implementation are not mocked.",
+  "unhandled_errors": 0,
+  "extension_load_errors": 0,
+  "cases": [
+    {
+      "name": "extension_load",
+      "command": "npm run smoke:pi",
+      "exit_code": 0,
+      "passed": true,
+      "assertions": [
+        {
+          "id": "extension_registered",
+          "expected": "Actual Pi RPC registers multica-doctor-check from this extension",
+          "observed": "{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}",
+          "passed": true
+        }
+      ],
+      "evidence": {
+        "command": "npm run smoke:pi",
+        "deadline_ms": 15000,
+        "cleanup_grace_ms": 1000,
+        "processes": [
+          {
+            "executable": "<node>",
+            "args": [
+              "<pi-cli>",
+              "--offline",
+              "--no-session",
+              "--no-tools",
+              "--no-extensions",
+              "--no-context-files",
+              "--no-skills",
+              "--no-prompt-templates",
+              "--no-themes",
+              "--no-mcp",
+              "-e",
+              "<extension>",
+              "--mode",
+              "rpc"
+            ],
+            "cwd": "<isolated-cwd>",
+            "stdin": "{\"id\":\"commands\",\"type\":\"get_commands\"}\n",
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "cleanup_finished": true,
+            "spawn_error": null,
+            "input_error": null,
+            "stdout": "{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n",
+            "stderr": "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/providers.md\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/models.md\n",
+            "truncated": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "happy_path",
+      "command": "npm run smoke:pi",
+      "exit_code": 0,
+      "passed": true,
+      "assertions": [
+        {
+          "id": "feature_response",
+          "expected": "The real extension command handles RPC input and returns all five healthy checks without exposing the token",
+          "observed": "{\"prompt\":{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}},\"result\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":true,\"fail_count\":0,\"failures\":[],\"results\":[{\"check\":\"auth_context\",\"status\":\"pass\",\"detail\":\"daemon_task_context.json: absent; MULTICA_TOKEN: present\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]},\"tokenLeak\":false}",
+          "passed": true
+        }
+      ],
+      "evidence": {
+        "command": "npm run smoke:pi",
+        "deadline_ms": 15000,
+        "cleanup_grace_ms": 1000,
+        "processes": [
+          {
+            "executable": "<node>",
+            "args": [
+              "<pi-cli>",
+              "--offline",
+              "--no-session",
+              "--no-tools",
+              "--no-extensions",
+              "--no-context-files",
+              "--no-skills",
+              "--no-prompt-templates",
+              "--no-themes",
+              "--no-mcp",
+              "-e",
+              "<extension>",
+              "--mode",
+              "rpc"
+            ],
+            "cwd": "<isolated-cwd>",
+            "stdin": "{\"id\":\"commands\",\"type\":\"get_commands\"}\n{\"id\":\"doctor\",\"type\":\"prompt\",\"message\":\"/multica-doctor-check\"}\n",
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "cleanup_finished": true,
+            "spawn_error": null,
+            "input_error": null,
+            "stdout": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"multica-doctor-check\",\"content\":\"{\\n  \\\"checks\\\": [\\n    \\\"auth_context\\\",\\n    \\\"cli_syntax\\\",\\n    \\\"registry_tables\\\",\\n    \\\"feedback_jsonl\\\",\\n    \\\"stuck_runs\\\"\\n  ],\\n  \\\"pass\\\": true,\\n  \\\"fail_count\\\": 0,\\n  \\\"failures\\\": [],\\n  \\\"results\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"daemon_task_context.json: absent; MULTICA_TOKEN: present\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"cli_syntax\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"multica issue status --help exited 0 and shows: issue status, <status>\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"registry_tables\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"feedback_jsonl\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"All 1 feedback-events JSONL file(s) have valid JSON lines\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"stuck_runs\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"No in_progress issue older than 24h without a linked PR\\\"\\n    }\\n  ]\\n}\",\"display\":true,\"details\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":true,\"fail_count\":0,\"failures\":[],\"results\":[{\"check\":\"auth_context\",\"status\":\"pass\",\"detail\":\"daemon_task_context.json: absent; MULTICA_TOKEN: present\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]},\"timestamp\":1798477105886}}\n{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"multica-doctor-check\",\"content\":\"{\\n  \\\"checks\\\": [\\n    \\\"auth_context\\\",\\n    \\\"cli_syntax\\\",\\n    \\\"registry_tables\\\",\\n    \\\"feedback_jsonl\\\",\\n    \\\"stuck_runs\\\"\\n  ],\\n  \\\"pass\\\": true,\\n  \\\"fail_count\\\": 0,\\n  \\\"failures\\\": [],\\n  \\\"results\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"daemon_task_context.json: absent; MULTICA_TOKEN: present\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"cli_syntax\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"multica issue status --help exited 0 and shows: issue status, <status>\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"registry_tables\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"feedback_jsonl\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"All 1 feedback-events JSONL file(s) have valid JSON lines\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"stuck_runs\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"No in_progress issue older than 24h without a linked PR\\\"\\n    }\\n  ]\\n}\",\"display\":true,\"details\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":true,\"fail_count\":0,\"failures\":[],\"results\":[{\"check\":\"auth_context\",\"status\":\"pass\",\"detail\":\"daemon_task_context.json: absent; MULTICA_TOKEN: present\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]},\"timestamp\":1798477105886}}\n{\"type\":\"extension_ui_request\",\"id\":\"832c914e-6bb8-4568-a897-dddf7eadcb54\",\"method\":\"notify\",\"message\":\"Multica workspace checks passed\",\"notifyType\":\"info\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
+            "stderr": "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/providers.md\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/models.md\n",
+            "truncated": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "error_path",
+      "command": "npm run smoke:pi",
+      "exit_code": 0,
+      "passed": true,
+      "assertions": [
+        {
+          "id": "handled_error",
+          "expected": "With MULTICA_TOKEN deliberately absent, the real command handles the prompt and reports one auth_context failure without throwing",
+          "observed": "{\"prompt\":{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}},\"result\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":false,\"fail_count\":1,\"failures\":[{\"check\":\"auth_context\",\"status\":\"fail\",\"detail\":\"MULTICA_TOKEN: absent\",\"hint\":\"Set MULTICA_TOKEN environment variable\"}],\"results\":[{\"check\":\"auth_context\",\"status\":\"fail\",\"detail\":\"MULTICA_TOKEN: absent\",\"hint\":\"Set MULTICA_TOKEN environment variable\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]}}",
+          "passed": true
+        }
+      ],
+      "evidence": {
+        "command": "npm run smoke:pi",
+        "deadline_ms": 15000,
+        "cleanup_grace_ms": 1000,
+        "processes": [
+          {
+            "executable": "<node>",
+            "args": [
+              "<pi-cli>",
+              "--offline",
+              "--no-session",
+              "--no-tools",
+              "--no-extensions",
+              "--no-context-files",
+              "--no-skills",
+              "--no-prompt-templates",
+              "--no-themes",
+              "--no-mcp",
+              "-e",
+              "<extension>",
+              "--mode",
+              "rpc"
+            ],
+            "cwd": "<isolated-cwd>",
+            "stdin": "{\"id\":\"commands\",\"type\":\"get_commands\"}\n{\"id\":\"doctor\",\"type\":\"prompt\",\"message\":\"/multica-doctor-check\"}\n",
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "cleanup_finished": true,
+            "spawn_error": null,
+            "input_error": null,
+            "stdout": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"multica-doctor-check\",\"content\":\"{\\n  \\\"checks\\\": [\\n    \\\"auth_context\\\",\\n    \\\"cli_syntax\\\",\\n    \\\"registry_tables\\\",\\n    \\\"feedback_jsonl\\\",\\n    \\\"stuck_runs\\\"\\n  ],\\n  \\\"pass\\\": false,\\n  \\\"fail_count\\\": 1,\\n  \\\"failures\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"fail\\\",\\n      \\\"detail\\\": \\\"MULTICA_TOKEN: absent\\\",\\n      \\\"hint\\\": \\\"Set MULTICA_TOKEN environment variable\\\"\\n    }\\n  ],\\n  \\\"results\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"fail\\\",\\n      \\\"detail\\\": \\\"MULTICA_TOKEN: absent\\\",\\n      \\\"hint\\\": \\\"Set MULTICA_TOKEN environment variable\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"cli_syntax\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"multica issue status --help exited 0 and shows: issue status, <status>\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"registry_tables\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"feedback_jsonl\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"All 1 feedback-events JSONL file(s) have valid JSON lines\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"stuck_runs\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"No in_progress issue older than 24h without a linked PR\\\"\\n    }\\n  ]\\n}\",\"display\":true,\"details\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":false,\"fail_count\":1,\"failures\":[{\"check\":\"auth_context\",\"status\":\"fail\",\"detail\":\"MULTICA_TOKEN: absent\",\"hint\":\"Set MULTICA_TOKEN environment variable\"}],\"results\":[{\"check\":\"auth_context\",\"status\":\"fail\",\"detail\":\"MULTICA_TOKEN: absent\",\"hint\":\"Set MULTICA_TOKEN environment variable\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]},\"timestamp\":1798477106060}}\n{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"multica-doctor-check\",\"content\":\"{\\n  \\\"checks\\\": [\\n    \\\"auth_context\\\",\\n    \\\"cli_syntax\\\",\\n    \\\"registry_tables\\\",\\n    \\\"feedback_jsonl\\\",\\n    \\\"stuck_runs\\\"\\n  ],\\n  \\\"pass\\\": false,\\n  \\\"fail_count\\\": 1,\\n  \\\"failures\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"fail\\\",\\n      \\\"detail\\\": \\\"MULTICA_TOKEN: absent\\\",\\n      \\\"hint\\\": \\\"Set MULTICA_TOKEN environment variable\\\"\\n    }\\n  ],\\n  \\\"results\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"fail\\\",\\n      \\\"detail\\\": \\\"MULTICA_TOKEN: absent\\\",\\n      \\\"hint\\\": \\\"Set MULTICA_TOKEN environment variable\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"cli_syntax\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"multica issue status --help exited 0 and shows: issue status, <status>\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"registry_tables\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"feedback_jsonl\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"All 1 feedback-events JSONL file(s) have valid JSON lines\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"stuck_runs\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"No in_progress issue older than 24h without a linked PR\\\"\\n    }\\n  ]\\n}\",\"display\":true,\"details\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":false,\"fail_count\":1,\"failures\":[{\"check\":\"auth_context\",\"status\":\"fail\",\"detail\":\"MULTICA_TOKEN: absent\",\"hint\":\"Set MULTICA_TOKEN environment variable\"}],\"results\":[{\"check\":\"auth_context\",\"status\":\"fail\",\"detail\":\"MULTICA_TOKEN: absent\",\"hint\":\"Set MULTICA_TOKEN environment variable\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]},\"timestamp\":1798477106060}}\n{\"type\":\"extension_ui_request\",\"id\":\"b8b676f6-b9bb-449f-a46c-c22c61e7d3c4\",\"method\":\"notify\",\"message\":\"1 Multica workspace check(s) failed\",\"notifyType\":\"warning\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
+            "stderr": "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/providers.md\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/models.md\n",
+            "truncated": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "reload_cleanup",
+      "command": "npm run smoke:pi",
+      "exit_code": 0,
+      "passed": true,
+      "assertions": [
+        {
+          "id": "reloaded_extension_registered",
+          "expected": "A second actual Pi process re-registers multica-doctor-check",
+          "observed": "{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}",
+          "passed": true
+        },
+        {
+          "id": "reloaded_feature_response",
+          "expected": "The second process handles the feature command and returns the healthy diagnostic response",
+          "observed": "{\"prompt\":{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}},\"result\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":true,\"fail_count\":0,\"failures\":[],\"results\":[{\"check\":\"auth_context\",\"status\":\"pass\",\"detail\":\"daemon_task_context.json: absent; MULTICA_TOKEN: present\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]}}",
+          "passed": true
+        },
+        {
+          "id": "clean_shutdown",
+          "expected": "Both actual Pi processes exit zero within the deadline without timeout, spawn, unhandled, load, or shutdown errors",
+          "observed": "{\"first\":{\"exit_code\":0,\"signal\":null,\"timed_out\":false,\"cleanup_finished\":true,\"spawn_error\":null,\"input_error\":null,\"unhandled_error\":false,\"extension_load_error\":false},\"second\":{\"exit_code\":0,\"signal\":null,\"timed_out\":false,\"cleanup_finished\":true,\"spawn_error\":null,\"input_error\":null,\"unhandled_error\":false,\"extension_load_error\":false}}",
+          "passed": true
+        }
+      ],
+      "evidence": {
+        "command": "npm run smoke:pi",
+        "deadline_ms": 15000,
+        "cleanup_grace_ms": 1000,
+        "processes": [
+          {
+            "executable": "<node>",
+            "args": [
+              "<pi-cli>",
+              "--offline",
+              "--no-session",
+              "--no-tools",
+              "--no-extensions",
+              "--no-context-files",
+              "--no-skills",
+              "--no-prompt-templates",
+              "--no-themes",
+              "--no-mcp",
+              "-e",
+              "<extension>",
+              "--mode",
+              "rpc"
+            ],
+            "cwd": "<isolated-cwd>",
+            "stdin": "{\"id\":\"commands\",\"type\":\"get_commands\"}\n{\"id\":\"doctor\",\"type\":\"prompt\",\"message\":\"/multica-doctor-check\"}\n",
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "cleanup_finished": true,
+            "spawn_error": null,
+            "input_error": null,
+            "stdout": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"multica-doctor-check\",\"content\":\"{\\n  \\\"checks\\\": [\\n    \\\"auth_context\\\",\\n    \\\"cli_syntax\\\",\\n    \\\"registry_tables\\\",\\n    \\\"feedback_jsonl\\\",\\n    \\\"stuck_runs\\\"\\n  ],\\n  \\\"pass\\\": true,\\n  \\\"fail_count\\\": 0,\\n  \\\"failures\\\": [],\\n  \\\"results\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"daemon_task_context.json: absent; MULTICA_TOKEN: present\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"cli_syntax\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"multica issue status --help exited 0 and shows: issue status, <status>\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"registry_tables\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"feedback_jsonl\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"All 1 feedback-events JSONL file(s) have valid JSON lines\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"stuck_runs\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"No in_progress issue older than 24h without a linked PR\\\"\\n    }\\n  ]\\n}\",\"display\":true,\"details\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":true,\"fail_count\":0,\"failures\":[],\"results\":[{\"check\":\"auth_context\",\"status\":\"pass\",\"detail\":\"daemon_task_context.json: absent; MULTICA_TOKEN: present\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]},\"timestamp\":1798477106236}}\n{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"multica-doctor-check\",\"content\":\"{\\n  \\\"checks\\\": [\\n    \\\"auth_context\\\",\\n    \\\"cli_syntax\\\",\\n    \\\"registry_tables\\\",\\n    \\\"feedback_jsonl\\\",\\n    \\\"stuck_runs\\\"\\n  ],\\n  \\\"pass\\\": true,\\n  \\\"fail_count\\\": 0,\\n  \\\"failures\\\": [],\\n  \\\"results\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"daemon_task_context.json: absent; MULTICA_TOKEN: present\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"cli_syntax\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"multica issue status --help exited 0 and shows: issue status, <status>\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"registry_tables\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"feedback_jsonl\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"All 1 feedback-events JSONL file(s) have valid JSON lines\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"stuck_runs\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"No in_progress issue older than 24h without a linked PR\\\"\\n    }\\n  ]\\n}\",\"display\":true,\"details\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":true,\"fail_count\":0,\"failures\":[],\"results\":[{\"check\":\"auth_context\",\"status\":\"pass\",\"detail\":\"daemon_task_context.json: absent; MULTICA_TOKEN: present\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]},\"timestamp\":1798477106236}}\n{\"type\":\"extension_ui_request\",\"id\":\"6d412063-a34d-47e8-bdc0-1622b63b62ed\",\"method\":\"notify\",\"message\":\"Multica workspace checks passed\",\"notifyType\":\"info\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
+            "stderr": "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/providers.md\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/models.md\n",
+            "truncated": false
+          },
+          {
+            "executable": "<node>",
+            "args": [
+              "<pi-cli>",
+              "--offline",
+              "--no-session",
+              "--no-tools",
+              "--no-extensions",
+              "--no-context-files",
+              "--no-skills",
+              "--no-prompt-templates",
+              "--no-themes",
+              "--no-mcp",
+              "-e",
+              "<extension>",
+              "--mode",
+              "rpc"
+            ],
+            "cwd": "<isolated-cwd>",
+            "stdin": "{\"id\":\"commands\",\"type\":\"get_commands\"}\n{\"id\":\"doctor\",\"type\":\"prompt\",\"message\":\"/multica-doctor-check\"}\n",
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "cleanup_finished": true,
+            "spawn_error": null,
+            "input_error": null,
+            "stdout": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"multica-doctor-check\",\"content\":\"{\\n  \\\"checks\\\": [\\n    \\\"auth_context\\\",\\n    \\\"cli_syntax\\\",\\n    \\\"registry_tables\\\",\\n    \\\"feedback_jsonl\\\",\\n    \\\"stuck_runs\\\"\\n  ],\\n  \\\"pass\\\": true,\\n  \\\"fail_count\\\": 0,\\n  \\\"failures\\\": [],\\n  \\\"results\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"daemon_task_context.json: absent; MULTICA_TOKEN: present\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"cli_syntax\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"multica issue status --help exited 0 and shows: issue status, <status>\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"registry_tables\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"feedback_jsonl\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"All 1 feedback-events JSONL file(s) have valid JSON lines\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"stuck_runs\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"No in_progress issue older than 24h without a linked PR\\\"\\n    }\\n  ]\\n}\",\"display\":true,\"details\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":true,\"fail_count\":0,\"failures\":[],\"results\":[{\"check\":\"auth_context\",\"status\":\"pass\",\"detail\":\"daemon_task_context.json: absent; MULTICA_TOKEN: present\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]},\"timestamp\":1798477106410}}\n{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"multica-doctor-check\",\"content\":\"{\\n  \\\"checks\\\": [\\n    \\\"auth_context\\\",\\n    \\\"cli_syntax\\\",\\n    \\\"registry_tables\\\",\\n    \\\"feedback_jsonl\\\",\\n    \\\"stuck_runs\\\"\\n  ],\\n  \\\"pass\\\": true,\\n  \\\"fail_count\\\": 0,\\n  \\\"failures\\\": [],\\n  \\\"results\\\": [\\n    {\\n      \\\"check\\\": \\\"auth_context\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"daemon_task_context.json: absent; MULTICA_TOKEN: present\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"cli_syntax\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"multica issue status --help exited 0 and shows: issue status, <status>\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"registry_tables\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"feedback_jsonl\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"All 1 feedback-events JSONL file(s) have valid JSON lines\\\"\\n    },\\n    {\\n      \\\"check\\\": \\\"stuck_runs\\\",\\n      \\\"status\\\": \\\"pass\\\",\\n      \\\"detail\\\": \\\"No in_progress issue older than 24h without a linked PR\\\"\\n    }\\n  ]\\n}\",\"display\":true,\"details\":{\"checks\":[\"auth_context\",\"cli_syntax\",\"registry_tables\",\"feedback_jsonl\",\"stuck_runs\"],\"pass\":true,\"fail_count\":0,\"failures\":[],\"results\":[{\"check\":\"auth_context\",\"status\":\"pass\",\"detail\":\"daemon_task_context.json: absent; MULTICA_TOKEN: present\"},{\"check\":\"cli_syntax\",\"status\":\"pass\",\"detail\":\"multica issue status --help exited 0 and shows: issue status, <status>\"},{\"check\":\"registry_tables\",\"status\":\"pass\",\"detail\":\"Projects and Local Issue Import mapping tables match their pinned headers and row widths, and every mapping key exists in Projects\"},{\"check\":\"feedback_jsonl\",\"status\":\"pass\",\"detail\":\"All 1 feedback-events JSONL file(s) have valid JSON lines\"},{\"check\":\"stuck_runs\",\"status\":\"pass\",\"detail\":\"No in_progress issue older than 24h without a linked PR\"}]},\"timestamp\":1798477106410}}\n{\"type\":\"extension_ui_request\",\"id\":\"29435fda-2099-451b-b4e4-cd3be3e5725b\",\"method\":\"notify\",\"message\":\"Multica workspace checks passed\",\"notifyType\":\"info\"}\n{\"id\":\"commands\",\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"multica-doctor-check\",\"description\":\"Run Multica workspace health diagnostics (auth, CLI syntax, registry, JSONL, stuck runs)\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<extension>\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"id\":\"doctor\",\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n",
+            "stderr": "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/providers.md\n  <repo>/node_modules/@earendil-works/pi-coding-agent/docs/models.md\n",
+            "truncated": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "host_shell",
+      "command": "npm run smoke:pi",
+      "exit_code": 0,
+      "passed": true,
+      "assertions": [
+        {
+          "id": "native_shell_boundary",
+          "expected": "The native host shell launches the locally pinned Pi CLI and prints exactly its installed SDK version",
+          "observed": "{\"exit_code\":0,\"timed_out\":false,\"stdout\":\"1.10.0\",\"stderr\":\"\",\"expectedVersion\":\"1.10.0\"}",
+          "passed": true
+        }
+      ],
+      "evidence": {
+        "command": "npm run smoke:pi",
+        "deadline_ms": 15000,
+        "cleanup_grace_ms": 1000,
+        "processes": [
+          {
+            "executable": "/bin/sh",
+            "args": [
+              "-c",
+              "\"$1\" \"$2\" --no-extensions --version",
+              "pi-host-shell",
+              "<node>",
+              "<pi-cli>"
+            ],
+            "cwd": "<isolated-cwd>",
+            "stdin": "",
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "cleanup_finished": true,
+            "spawn_error": null,
+            "input_error": null,
+            "stdout": "1.10.0\n",
+            "stderr": "",
+            "truncated": false
+          }
+        ],
+        "host_shell": "/bin/sh",
+        "command_line": "\"$1\" \"$2\" --no-extensions --version"
+      }
+    }
+  ]
+}
